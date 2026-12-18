@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.14';
+  const VERSIONE = '1.0.15';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -266,6 +266,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rrow3 .p{background:#6ed3a0;color:#0f1b2e}
 .rrow3 .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
 .rrow3 .g{background:#1e293b;color:#cbd5e1}
+.rrow3 .d.warn{animation:warnBlink .5s ease-in-out 6;border-color:#fbbf24}
+@keyframes warnBlink{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.9)}}
+.rrow3 .d.ask{background:rgba(248,113,113,.35);color:#fff}
 .rrow .dnext{margin:0}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
@@ -459,8 +462,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           this._render();
         }
       }
-      else if (a === 'delete') { this._confirmDel = Number(v); this._render(); }
-      else if (a === 'del-no') { this._confirmDel = null; this._render(); }
+      else if (a === 'delete') {
+        const nr = Number(v);
+        if (this._confirmDel === nr) { clearTimeout(this._delT); this._confirmDel = null; this._del(nr); }
+        else {
+          clearTimeout(this._delT);
+          this._confirmDel = nr; this._delFlash = null; this._render();
+          this._delT = setTimeout(() => { this._confirmDel = null; this._delFlash = nr; this._render(); }, 5000);
+        }
+      }
+      else if (a === 'del-no') { clearTimeout(this._delT); this._confirmDel = null; this._render(); }
       else if (a === 'del-yes') this._del(Number(v));
       else if (a === 'foto-close') { this._foto = null; this._render(); }
       else if (a === 'foto-save') this._saveFoto();
@@ -713,10 +724,11 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const advBtn = next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
       const advNo = this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
+      const askDel = this._confirmDel === x.nr;
+      const flashDel = this._delFlash === x.nr;
+      const delBtn = '<button class="d' + (flashDel ? ' warn' : '') + (askDel ? ' ask' : '') + '" data-a="delete" data-v="' + esc(x.nr) + '">' + (askDel ? 'Confermi eliminazione?' : 'Elimina ordine') + '</button>';
       const modOrd = '<button class="dnext dnedit" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>';
-      const confirmBox = this._confirmDel === x.nr
-        ? '<div class="alert">Eliminare l\'ordine #' + esc(x.nr) + '? L\'operazione non si annulla.</div><div class="dbtn"><button class="g" data-a="del-no">Annulla</button><button class="d" data-a="del-yes" data-v="' + esc(x.nr) + '">Conferma elimina</button></div>'
-        : '';
+      const confirmBox = '';
       const footer = confirmBox;
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x" data-a="rec-close">✕</button></div>' +
@@ -730,7 +742,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="rbot">' +
           '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
           '<div class="rcol">' + advBtn + advNo + '<div class="rrow">' + modBtn + modOrd + '</div>' +
-            '<div class="rrow3"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button><button class="d" data-a="delete" data-v="' + esc(x.nr) + '">Elimina ordine</button><button class="g" data-a="rec-close">Chiudi</button></div></div>' +
+            '<div class="rrow3"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button>' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
         footer +
       '</div></div>';
