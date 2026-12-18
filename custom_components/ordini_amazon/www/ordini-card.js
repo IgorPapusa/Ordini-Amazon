@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.13';
+  const VERSIONE = '1.0.14';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -261,6 +261,11 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rbot .notebox{margin:0}
 .rbot textarea{height:58px;width:100%;box-sizing:border-box;resize:none}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rrow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rrow3 button{height:44px;border-radius:14px;border:0;font-weight:800;font-size:13px}
+.rrow3 .p{background:#6ed3a0;color:#0f1b2e}
+.rrow3 .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
+.rrow3 .g{background:#1e293b;color:#cbd5e1}
 .rrow .dnext{margin:0}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
@@ -712,7 +717,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const confirmBox = this._confirmDel === x.nr
         ? '<div class="alert">Eliminare l\'ordine #' + esc(x.nr) + '? L\'operazione non si annulla.</div><div class="dbtn"><button class="g" data-a="del-no">Annulla</button><button class="d" data-a="del-yes" data-v="' + esc(x.nr) + '">Conferma elimina</button></div>'
         : '';
-      const footer = confirmBox + '<div class="rfoot"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button><button class="d" data-a="delete" data-v="' + esc(x.nr) + '">Elimina ordine</button><button class="g" data-a="rec-close">Chiudi</button></div>';
+      const footer = confirmBox;
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x" data-a="rec-close">✕</button></div>' +
         '<div class="dcard" style="--c:' + col + '"><div class="prog"><span class="progn">#' + esc(x.nr) + '</span></div><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
@@ -724,7 +729,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         linkBlock +
         '<div class="rbot">' +
           '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
-          '<div class="rcol">' + advBtn + advNo + '<div class="rrow">' + modBtn + modOrd + '</div></div>' +
+          '<div class="rcol">' + advBtn + advNo + '<div class="rrow">' + modBtn + modOrd + '</div>' +
+            '<div class="rrow3"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button><button class="d" data-a="delete" data-v="' + esc(x.nr) + '">Elimina ordine</button><button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
         footer +
       '</div></div>';
