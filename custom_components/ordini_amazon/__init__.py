@@ -25,7 +25,8 @@ from pathlib import Path
 
 from aiohttp import web
 
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant
 
@@ -240,9 +241,33 @@ class ImpostazioniView(HomeAssistantView):
         return self.json(attuali)
 
 
+CARD_URL = "/ordini_amazon_card"
+CARD_FILE = "ordini-card.js"
+
+
+def _versione_integrazione(directory: Path) -> str:
+    with (directory / "manifest.json").open(encoding="utf-8") as f:
+        return str(json.load(f).get("version", "0"))
+
+
+async def _registra_card(hass: HomeAssistant) -> None:
+    """Serve la card dall'integrazione e la carica nel frontend: nessuna risorsa da gestire a mano."""
+    directory = Path(__file__).parent
+    card = directory / "www" / CARD_FILE
+    if not card.exists():
+        _LOGGER.warning("Card %s non trovata, la card non sarà caricata", card)
+        return
+    versione = await hass.async_add_executor_job(_versione_integrazione, directory)
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(f"{CARD_URL}/{CARD_FILE}", str(card), False)]
+    )
+    add_extra_js_url(hass, f"{CARD_URL}/{CARD_FILE}?v={versione}")
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     base, path = _paths(hass)
     await hass.async_add_executor_job(base.mkdir, 0o755, True, True)
+    await _registra_card(hass)
     hass.http.register_view(OrdiniListaView())
     hass.http.register_view(OrdiniSalvaView())
     hass.http.register_view(OrdiniEliminaView())
