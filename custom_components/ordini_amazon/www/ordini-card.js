@@ -258,13 +258,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dbtn{margin-bottom:6px}
 .rbot{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:10px}
 .rbot .notebox{margin:0}
-.rbot textarea{height:84px;width:100%;box-sizing:border-box;resize:none}
-.rbot .notebox .btn{width:100%;height:40px;margin-top:6px}
+.rbot textarea{height:58px;width:100%;box-sizing:border-box;resize:none}
+.dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
+.full-dlg .sum div{padding:5px 0}
+.full-dlg .dcard{margin-bottom:8px}
 .rcol{display:flex;flex-direction:column;gap:8px}
 .rcol .dnext{margin:0;height:40px;font-size:13px}
-.rfoot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.rfoot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
 .rfoot button{height:46px;border-radius:14px;border:0;font-weight:800;font-size:14px}
-.rfoot .p{background:linear-gradient(90deg,#f0a050,#f5c44e);color:#1c1408}
+.rfoot .p{background:#6ed3a0;color:#0f1b2e}
 .rfoot .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
 .rfoot .g{background:#1e293b;color:#cbd5e1}
 .vblue{color:#60a5fa;font-weight:800;font-size:15px}
@@ -694,9 +696,11 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const advBtn = next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
       const advNo = this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
-      const footer = this._confirmDel === x.nr
+      const modOrd = '<button class="dnext dnedit" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>';
+      const confirmBox = this._confirmDel === x.nr
         ? '<div class="alert">Eliminare l\'ordine #' + esc(x.nr) + '? L\'operazione non si annulla.</div><div class="dbtn"><button class="g" data-a="del-no">Annulla</button><button class="d" data-a="del-yes" data-v="' + esc(x.nr) + '">Conferma elimina</button></div>'
-        : '<div class="rfoot"><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button><button class="d" data-a="delete" data-v="' + esc(x.nr) + '">Elimina ordine</button><button class="g" data-a="rec-close">Chiudi</button></div>';
+        : '';
+      const footer = confirmBox + '<div class="rfoot"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button><button class="d" data-a="delete" data-v="' + esc(x.nr) + '">Elimina ordine</button><button class="g" data-a="rec-close">Chiudi</button></div>';
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x" data-a="rec-close">✕</button></div>' +
         '<div class="dcard" style="--c:' + col + '"><div class="prog"><span class="progn">#' + esc(x.nr) + '</span></div><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
@@ -707,8 +711,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="sum">' + rows + '</div>' +
         linkBlock +
         '<div class="rbot">' +
-          '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
-          '<div class="rcol">' + advBtn + advNo + modBtn + '</div>' +
+          '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
+          '<div class="rcol">' + advBtn + advNo + modBtn + modOrd + '</div>' +
         '</div>' +
         footer +
       '</div></div>';
