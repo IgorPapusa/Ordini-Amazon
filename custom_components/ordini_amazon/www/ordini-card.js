@@ -7,8 +7,8 @@
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
     const pill = (bg, fg) => '<span class="vpill" style="background:' + bg + ';color:' + fg + '">' + t + '</span>';
-    if (k === 'N. ordine') return pill('#1e3a8a', '#dbeafe');
-    if (k === 'Prezzo intero') return '<span class="vred">' + t + '</span>';
+    if (k === 'N. ordine') return '<span class="vblue">' + t + '</span>';
+    if (k === 'Prezzo intero' || k === 'Prezzo') return '<span class="vred">' + t + '</span>';
     if (k === 'Tasse PayPal coperte' && nr != null) {
       const cur = v || 'No';
       const btn = o => { const conf = TASSE_OK === nr + '|' + o; return '<button class="tg' + (cur === o ? ' on' : '') + (conf ? ' conf' : '') + '" data-a="tasse" data-v="' + nr + '|' + o + '">' + (conf ? 'Conferma ' + o : o) + '</button>'; };
@@ -22,6 +22,7 @@
     if (k === 'Costo a carico mio') return '<span class="vorange">' + t + '</span>';
     return t;
   };
+  const costoOf = x => { const c = toNum(x.costo); if (c != null) return c; const p = toNum(x.prezzo), r = toNum(x.rimborso); return p != null && r != null ? r2(p - r) : null; };
   const calcRimb = (prezzo, costo, pct) => { const p = toNum(prezzo), c = toNum(costo); if (p != null && c != null) return String(r2(p - c)).replace('.', ','); if (p != null && pct != null) return String(r2(p * pct / 100)).replace('.', ','); return null; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -250,17 +251,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnno{flex:0 0 auto !important;width:auto !important;background:#3a2a2a !important;color:#f0c8c8 !important;padding:0 14px}
 .dnmod{background:#93c5fd !important;color:#0f1b2e !important}
 .notebox{margin:10px 0;display:flex;flex-direction:column;gap:6px}
-.notebox textarea{width:100%;box-sizing:border-box;resize:none;height:56px}
-.rbot{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:10px}
-.rbotL .notebox{margin:0}
-.rbot .dnrow{display:flex;flex-direction:column;gap:6px;margin:0}
-.rbot .dnrow .dnext{width:100%;margin:0}
-.rbtm{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.rbtm>button{flex:1;height:40px;font-size:14px;margin:0}
-.rbtm .dbtn{flex:1;margin:0;display:flex;gap:8px}
-.rbtm .dbtn button{flex:1;height:40px;font-size:14px;margin:0}
-.rbtm .alert{width:100%;box-sizing:border-box}
-.sum{max-height:none !important;overflow:visible !important}
+.notebox textarea{width:100%;box-sizing:border-box;resize:vertical}
 .rplats{justify-content:center;gap:8px 14px}
 .pbtn{border:0;font:inherit;font-size:11px;font-weight:800;color:#1b1206;padding:3px 10px;border-radius:999px;cursor:pointer}
 .dnrow .dnext,.dbtn button{height:40px;font-size:14px;margin-bottom:6px}
@@ -270,6 +261,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .tg.on{background:#6ed3a0;color:#0f1b2e;border-color:#6ed3a0}
 .tg.conf{background:#fb923c;color:#1b1206;border-color:#fb923c}
 .vred{color:#f87171;font-weight:800}
+.vblue{color:#60a5fa;font-weight:800;font-size:15px}
 .vpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
 .vred{color:#f87171;font-weight:800}
 .vgreen{color:#34d399;font-weight:800}
@@ -279,10 +271,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .arr{color:#fbbf24;font-weight:900;align-self:center;padding:0 2px}
 .thead .sort{cursor:pointer;user-select:none}
 .thead .sort:hover{color:#e6f0fb}
-.trow.alt{background:rgba(96,165,250,.09)}
+.trow.alt{background:rgba(96,165,250,.17)}
 .trow .asinl{color:#60a5fa;text-decoration:none;font-weight:600}
 .trow .asinl:hover{text-decoration:underline}
-@media (max-width:720px){.thead{display:none}.tbl{overflow-x:visible}.trow{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}.trow .c{white-space:normal;overflow:visible;text-overflow:clip}.trow .art{flex-basis:100%;font-size:15px;white-space:normal}.trow .ven{flex:1 1 auto}.trow .c.r{margin-left:auto}}
+@media (max-width:720px){.thead{display:none}.tbl{overflow-x:visible}.trow{min-width:0;display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}.trow .c{white-space:normal;overflow:visible;text-overflow:clip}.trow .art{flex-basis:100%;font-size:15px;white-space:normal}.trow .ven{flex:1 1 auto}.trow .c.r{margin-left:auto}}
 .trow{padding:6px 12px 6px 16px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
 .trow:hover{background:rgba(255,255,255,.07)}
 .trow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -554,6 +546,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     _keepStep() {
       if (!this._w) return;
       const st = STEPS[this._w.i]; if (!st) return;
+      if (st.k === 'profilo') { const cs = this._r.querySelector('[data-k="canale"]'); if (cs) this._w.v.canale = cs.value || ''; return; }
       const el = this._r.querySelector('[data-k]');
       if (!el) return;
       if (st.k === 'prezzo') {
@@ -595,6 +588,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         if (!v.tipo) err = 'Scegli una tipologia.';
       } else if (st.k === 'profilo') {
         if (!v.profilo) err = 'Scegli un profilo.';
+        else if (!v.canale) err = 'Scegli il canale Telegram.';
         else { v.amazon = v.profilo; v.telegram = v.profilo; v.paypal = v.profilo; }
       } else if (st.k === 'stato') {
         if (!v.stato) err = 'Scegli uno stato.';
@@ -611,12 +605,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     _build() {
       const v = this._w.v;
       const prezzo = toNum(v.prezzo), rimb = toNum(v.rimborso), costo = toNum(v.costo);
-      const pagato = costo != null ? r2(costo) : null;
+      const costoF = costo != null ? costo : (!tipoSenzaPct(v.tipo) && prezzo != null && rimb != null ? r2(prezzo - rimb) : null);
       const nr = (this._w && this._w.edit) || (this._s.items.reduce((m, x) => Math.max(m, x.nr || 0), 0) + 1);
       const ag = toNum(v.avvisoGg);
       return {
         t: 'ord', nr, data: v.data, venditore: v.venditore, ordine: v.ordine, articolo: v.articolo, asin: v.asin,
-        tipo: v.tipo, prezzo, rimborso: rimb, costo, tasse: v.tasse || 'No', pagato,
+        tipo: v.tipo, prezzo, rimborso: rimb, costo: costoF, tasse: v.tasse || 'No',
         amazon: v.amazon || '', telegram: v.telegram || '', paypal: v.paypal || '',
         stato: v.stato, ultima: (this._w.orig && this._w.orig.stato === v.stato && this._w.orig.ultima) ? this._w.orig.ultima : oggiYmd(), avviso: v.avviso || '', canale: v.canale || '', note: v.note || '',
         avvisoGg: ag != null && ag >= 1 ? Math.round(ag) : null,
@@ -659,9 +653,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const icoA = ICO_A, icoT = ICO_T, icoP = ICO_P;
       const rows = [
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
-        ['ASIN', x.asin], ['Tipologia', x.tipo], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
-        ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
-        ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
+        ['ASIN', x.asin], ['Tipologia', x.tipo], ['Prezzo intero', fEur(toNum(x.prezzo))], ['Costo a carico mio', costoOf(x) != null ? fEur(costoOf(x)) : '–'],
+        ['Rimborso', fEur(toNum(x.rimborso))], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
+        ['Canale', x.canale],
       ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const hasLink = !!(x.link_recensione || x.recensione);
       const editingLink = this._linkEdit === x.nr;
@@ -683,18 +677,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="dcard" style="--c:' + col + '"><div class="prog"><span class="progn">#' + esc(x.nr) + '</span></div><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
           '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div></div>' +
         warn + this._cd(x) +
-        '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
+        '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#fb923c">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
+        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
         linkBlock +
-        '<div class="rbot"><div class="rbotL">' +
-        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
-        '</div>' +
         '<div class="dnrow">' + (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '') + (this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '') + '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button></div>' +
-        '</div>' +
-        '<div class="rbtm"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>' +
+        '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
         del +
-        '</div>' +
       '</div></div>';
     }
 
@@ -755,7 +745,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       if (st.k === 'profilo') {
         const plat = '<div class="plat">' + ['amazon', 'telegram', 'paypal'].map(p => '<div>' + this._platIco(p) + '<span>' + (p === 'amazon' ? 'Amazon' : p === 'telegram' ? 'Telegram' : 'PayPal') + '</span></div>').join('') + '</div>';
         const pills = PROFILI.map(p => '<button class="pill' + (v.profilo === p ? ' on' : '') + '" style="background:' + PROF_COL[p] + '" data-a="pick" data-v="profilo|' + esc(p) + '">' + esc(p) + '</button>').join('');
-        return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>';
+        const canale = '<div class="lbl" style="margin-top:12px">Canale Telegram</div><select class="inp" data-k="canale" style="font-size:13px;padding:8px"><option value="">Scegli il canale…</option>' + CANALI.map(c => '<option value="' + esc(c) + '"' + (v.canale === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
+        return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>' + canale;
       }
       if (st.k === 'stato') {
         const ord = STATI_ORD.map(s => '<button class="pill' + (v.stato === s ? ' on' : '') + '" style="background:' + STC[s] + '" data-a="pick" data-v="stato|' + esc(s) + '">' + esc(s) + '</button>').join('<span class="arr">→</span>');
@@ -786,10 +777,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         const rows = [
           ['Data', fDate(d.data)], ['Venditore', d.venditore], ['N. ordine', d.ordine], ['Articolo', d.articolo], ['ASIN', d.asin],
           ['Tipologia', d.tipo], ['Prezzo', fEur(d.prezzo)], ['Rimborso', fEur(d.rimborso)], ['Costo a carico mio', fEur(d.costo)],
-          ['Tasse PayPal coperte', d.tasse], ['Profilo', w.v.profilo || '–'], ['Stato', d.stato], ['Note', d.note || '–'],
-          ['Pagato', fEur(d.pagato)],
+          ['Tasse PayPal coperte', d.tasse], ['Profilo', w.v.profilo || '–'], ['Canale', w.v.canale || '–'], ['Stato', d.stato], ['Note', d.note || '–'],
         ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v) + '</b></div>').join('');
-        inner = '<div class="top"><span>Riepilogo</span><button class="x" data-a="close">✕</button></div><div class="bar"><i style="width:100%"></i></div>' +
+        inner = '<div class="top"><span>Riepilogo · ordine n. ' + d.nr + '</span><button class="x" data-a="close">✕</button></div><div class="bar"><i style="width:100%"></i></div>' +
           '<div class="q">Controlla e salva</div><div class="sum">' + rows + '</div>' +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
           '<div class="btns"><button class="btn g" data-a="back">Indietro</button><button class="btn p" data-a="save">' + (this._busy ? 'Salvo…' : (w.edit ? 'Salva modifiche' : 'Salva ordine')) + '</button></div>';
