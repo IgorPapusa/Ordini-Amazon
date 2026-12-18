@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.9';
+  const VERSIONE = '1.0.10';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -250,7 +250,17 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnno{flex:0 0 auto !important;width:auto !important;background:#3a2a2a !important;color:#f0c8c8 !important;padding:0 14px}
 .dnmod{background:#93c5fd !important;color:#0f1b2e !important}
 .notebox{margin:10px 0;display:flex;flex-direction:column;gap:6px}
-.notebox textarea{width:100%;box-sizing:border-box;resize:vertical}
+.notebox textarea{width:100%;box-sizing:border-box;resize:none;height:56px}
+.rbot{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:10px}
+.rbotL .notebox{margin:0}
+.rbot .dnrow{display:flex;flex-direction:column;gap:6px;margin:0}
+.rbot .dnrow .dnext{width:100%;margin:0}
+.rbtm{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rbtm>button{flex:1;height:40px;font-size:14px;margin:0}
+.rbtm .dbtn{flex:1;margin:0;display:flex;gap:8px}
+.rbtm .dbtn button{flex:1;height:40px;font-size:14px;margin:0}
+.rbtm .alert{width:100%;box-sizing:border-box}
+.sum{max-height:none !important;overflow:visible !important}
 .rplats{justify-content:center;gap:8px 14px}
 .pbtn{border:0;font:inherit;font-size:11px;font-weight:800;color:#1b1206;padding:3px 10px;border-radius:999px;cursor:pointer}
 .dnrow .dnext,.dbtn button{height:40px;font-size:14px;margin-bottom:6px}
@@ -649,8 +659,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const icoA = ICO_A, icoT = ICO_T, icoP = ICO_P;
       const rows = [
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
-        ['ASIN', x.asin], ['Tipologia', x.tipo], ['Prezzo intero', fEur(toNum(x.prezzo))], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
-        ['Rimborso', fEur(toNum(x.rimborso))], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
+        ['ASIN', x.asin], ['Tipologia', x.tipo], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
+        ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
         ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
       ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const hasLink = !!(x.link_recensione || x.recensione);
@@ -673,14 +683,18 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="dcard" style="--c:' + col + '"><div class="prog"><span class="progn">#' + esc(x.nr) + '</span></div><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
           '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div></div>' +
         warn + this._cd(x) +
-        '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#fb923c">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
+        '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
-        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
         linkBlock +
+        '<div class="rbot"><div class="rbotL">' +
+        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
+        '</div>' +
         '<div class="dnrow">' + (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '') + (this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '') + '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button></div>' +
-        '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
+        '</div>' +
+        '<div class="rbtm"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>' +
         del +
+        '</div>' +
       '</div></div>';
     }
 
