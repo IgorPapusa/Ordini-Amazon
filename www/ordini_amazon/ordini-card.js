@@ -213,6 +213,25 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rplats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.thead,.trow{display:grid;grid-template-columns:44px 74px 84px minmax(150px,1.6fr) minmax(90px,1fr) 112px 100px 104px 84px 88px 118px 84px minmax(150px,1.4fr) 96px;align-items:center;gap:10px;min-width:1180px}
+.thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
+.thead .r,.trow .r{text-align:right;justify-self:end}
+.trow{padding:6px 12px 6px 16px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
+.trow:hover{background:rgba(255,255,255,.07)}
+.trow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .nr{font-weight:800;color:#fbbf24}
+.trow .art{font-weight:700;color:#f3f9ff}
+.trow .ven{font-weight:700;color:#f472b6}
+.trow .ord,.trow .asin{color:#60a5fa;font-weight:600}
+.trow .pz{font-weight:800;color:#f3f9ff}
+.trow .rb{color:#93a9c4}
+.trow .agg,.trow .avv{color:#93a9c4;font-size:12px}
+.trow .tpill{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;color:#06202a}
+.trow .pbadge{font-size:11px;font-weight:800;color:#1b1206;padding:3px 9px;border-radius:999px}
+.trow .st{font-size:11px;padding:3px 9px}
+.trow .avv .cd{font-size:11px;padding:2px 8px}
+.rbtn{display:inline-block;font-size:12px;font-weight:800;color:#e6f0fb;padding:4px 10px;border-radius:10px;border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.05);white-space:nowrap}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -650,25 +669,32 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const list = s.items.filter(x => (s.filters.length === 0 || s.filters.includes(x.stato)) && byQ(x));
       let out = '';
       if (!list.length) out += '<div class="empty">Nessun ordine. Tocca “Nuovo ordine” per iniziare.</div>';
+      const dS = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '–';
+      if (list.length) out += '<div class="thead"><span>NR</span><span>Data</span><span>Profilo</span><span>Articolo</span><span>Venditore</span><span>N. ordine</span><span>ASIN</span><span>Tipo</span><span class="r">Prezzo</span><span class="r">Rimborso</span><span>Stato</span><span>Agg.</span><span>Avviso</span><span></span></div>';
       out += list.slice(0, s.limit).map(x => {
         const col = STC[x.stato] || '#a78bfa';
         const blink = x.stato === 'Da recensire' && scaduto(x, s.cfg) ? ' blink' : '';
         const pc = PROF_COL[x.amazon] || '#93a9c4';
         const tipo = x.tipo ? '<span class="tpill" style="background:' + (TIPO_COL[x.tipo] || '#22d3ee') + '">' + esc(x.tipo) + '</span>' : '';
-        const rim = x.stato === 'Rimborsato' ? '' : '';
-        return '<div class="row" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
-          '<div class="rtop"><div class="rleft">' +
-            (x.amazon ? '<span class="pbadge" style="background:' + pc + '">' + esc(x.amazon) + '</span>' : '') +
-            '<span class="art">' + esc(x.articolo) + '</span>' +
-          '</div><div class="pz2">' + fEur(toNum(x.prezzo)) + '</div></div>' +
-          '<div class="rmid">' + tipo + this._cd(x) + '</div>' +
-          '<div class="rbot"><span class="info">i</span>' +
-            '<span class="upd">Agg. ' + (x.ultima ? fDate(x.ultima) : '–') + '</span>' +
-            '<span class="st' + blink + '" style="--c:' + col + '">' + esc(x.stato || '–') + '</span>' +
-          '</div></div>';
+        return '<div class="trow" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
+          '<span class="c nr">#' + esc(x.nr) + '</span>' +
+          '<span class="c">' + esc(dS(x.data)) + '</span>' +
+          '<span class="c">' + (x.amazon ? '<span class="pbadge" style="background:' + pc + '">' + esc(x.amazon) + '</span>' : '') + '</span>' +
+          '<span class="c art">' + esc(x.articolo || '') + '</span>' +
+          '<span class="c ven">' + esc(x.venditore || '') + '</span>' +
+          '<span class="c ord">' + esc(x.ordine || '') + '</span>' +
+          '<span class="c asin">' + esc(x.asin || '') + '</span>' +
+          '<span class="c">' + tipo + '</span>' +
+          '<span class="c r pz">' + fEur(toNum(x.prezzo)) + '</span>' +
+          '<span class="c r rb">' + fEur(toNum(x.rimborso)) + '</span>' +
+          '<span class="c"><span class="st' + blink + '" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></span>' +
+          '<span class="c agg">' + esc(dS(x.ultima)) + '</span>' +
+          '<span class="c avv">' + this._cd(x) + '</span>' +
+          '<span class="c"><span class="rbtn">Riepilogo ⤢</span></span>' +
+          '</div>';
       }).join('');
       if (list.length > s.limit) out += '<button class="more" data-a="more">Mostra altri (' + (list.length - s.limit) + ')</button>';
-      return out;
+      return '<div class="tbl">' + out + '</div>';
     }
 
     _render() {
