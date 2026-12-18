@@ -2,7 +2,19 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.6';
+  const VERSIONE = '1.0.7';
+  const cellHtml = (k, v) => {
+    const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
+    const pill = (bg, fg) => '<span class="vpill" style="background:' + bg + ';color:' + fg + '">' + t + '</span>';
+    if (k === 'N. ordine') return pill('#1e3a8a', '#dbeafe');
+    if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>';
+    if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
+    if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
+    if (k === 'Pagato') return '<span class="vred">' + t + '</span>';
+    if (k === 'Rimborso') return '<span class="vgreen">' + t + '</span>';
+    if (k === 'Costo a carico mio') return '<span class="vorange">' + t + '</span>';
+    return t;
+  };
   const calcRimb = (prezzo, costo, pct) => { const p = toNum(prezzo), c = toNum(costo); if (p != null && c != null) return String(r2(p - c)).replace('.', ','); if (p != null && pct != null) return String(r2(p * pct / 100)).replace('.', ','); return null; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -103,7 +115,7 @@ button{font-family:inherit;cursor:pointer}
 .fdd{position:relative;margin-bottom:10px;z-index:50}
 .fbtn{width:100%;text-align:left;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;border-radius:14px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700}
 .fbtn .car{float:right;color:#93a9c4}
-.fmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#0f2238;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}
+.fmenu{position:relative;margin-top:6px;background:#0f2238;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}
 .fopt{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#e8f1fb;padding:8px 8px;border-radius:10px;font:inherit;font-size:12px;font-weight:700;text-align:left;min-width:0;white-space:nowrap}
 .fopt i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);flex:none}
 .fopt.on{background:color-mix(in srgb,var(--c) 18%,transparent)}
@@ -223,6 +235,13 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .thead span+span,.trow .c+.c{border-left:1px solid rgba(148,190,230,.18)}
 .lrow{display:flex;gap:8px;margin:8px 0;align-items:center}
 .lrow .inp{flex:1;min-width:0}
+.vpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
+.vred{color:#f87171;font-weight:800}
+.vgreen{color:#34d399;font-weight:800}
+.vorange{color:#fb923c;font-weight:800}
+.asinl{text-decoration:none;font-weight:700}
+.asinl:hover{text-decoration:underline}
+.arr{color:#fbbf24;font-weight:900;align-self:center;padding:0 2px}
 .thead .sort{cursor:pointer;user-select:none}
 .thead .sort:hover{color:#e6f0fb}
 .trow.alt{background:rgba(96,165,250,.09)}
@@ -554,8 +573,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         ['ASIN', x.asin], ['Tipologia', x.tipo], ['Prezzo intero', fEur(toNum(x.prezzo))], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
         ['Rimborso', fEur(toNum(x.rimborso))], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
         ['Note', x.note], ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
-      ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v == null || v === '' ? '–' : v) + '</b></div>').join('');
-      const asinHtml = x.asin ? '<a class="link" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(x.asin) + ' ↗</a>' : '–';
+      ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v) + '</b></div>').join('');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -571,7 +589,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#fb923c">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
-        '<div style="margin:10px 0;font-size:13px;color:#93a9c4">Articolo su Amazon: ' + asinHtml + '</div>' +
         ((x.link_recensione || x.recensione) ? '<a class="recbtn" href="' + esc((x.link_recensione || x.recensione)) + '" target="_blank" rel="noopener">Apri recensione ↗</a>' : '<div class="lrow"><input class="inp" data-k="rec-link" type="text" placeholder="Incolla il link della recensione"><button class="btn p" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button></div>') +
         (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">Passa a ' + esc(next) + ' →</button>' : '') +
         '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
@@ -639,7 +656,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>';
       }
       if (st.k === 'stato') {
-        const ord = STATI_ORD.map(s => '<button class="pill' + (v.stato === s ? ' on' : '') + '" style="background:' + STC[s] + '" data-a="pick" data-v="stato|' + esc(s) + '">' + esc(s) + '</button>').join('');
+        const ord = STATI_ORD.map(s => '<button class="pill' + (v.stato === s ? ' on' : '') + '" style="background:' + STC[s] + '" data-a="pick" data-v="stato|' + esc(s) + '">' + esc(s) + '</button>').join('<span class="arr">→</span>');
         const ext = STATI_EXTRA.map(s => '<button class="pill' + (v.stato === s ? ' on' : '') + '" style="background:' + STC[s] + '" data-a="pick" data-v="stato|' + esc(s) + '">' + esc(s) + '</button>').join('');
         return '<div class="pills">' + ord + '</div><div class="pills" style="margin-top:8px">' + ext + '</div>';
       }
@@ -667,7 +684,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           ['Tipologia', d.tipo], ['Prezzo', fEur(d.prezzo)], ['Rimborso', fEur(d.rimborso)], ['Costo a carico mio', fEur(d.costo)],
           ['Tasse PayPal coperte', d.tasse], ['Profilo', w.v.profilo || '–'], ['Stato', d.stato], ['Note', d.note || '–'],
           ['Pagato', fEur(d.pagato)],
-        ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v == null || v === '' ? '–' : v) + '</b></div>').join('');
+        ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v) + '</b></div>').join('');
         inner = '<div class="top"><span>Riepilogo</span><button class="x" data-a="close">✕</button></div><div class="bar"><i style="width:100%"></i></div>' +
           '<div class="q">Controlla e salva</div><div class="sum">' + rows + '</div>' +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
