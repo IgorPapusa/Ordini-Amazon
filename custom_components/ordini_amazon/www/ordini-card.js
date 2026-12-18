@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.11';
+  const VERSIONE = '1.0.12';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -259,6 +259,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rbot{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:10px}
 .rbot .notebox{margin:0}
 .rbot textarea{height:58px;width:100%;box-sizing:border-box;resize:none}
+.rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rrow .dnext{margin:0}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
 .full-dlg .dcard{margin-bottom:8px}
@@ -712,7 +714,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         linkBlock +
         '<div class="rbot">' +
           '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
-          '<div class="rcol">' + advBtn + advNo + modBtn + modOrd + '</div>' +
+          '<div class="rcol">' + advBtn + advNo + '<div class="rrow">' + modBtn + modOrd + '</div></div>' +
         '</div>' +
         footer +
       '</div></div>';
