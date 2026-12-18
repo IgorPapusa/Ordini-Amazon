@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.7';
+  const VERSIONE = '1.0.8';
   const cellHtml = (k, v) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
     const pill = (bg, fg) => '<span class="vpill" style="background:' + bg + ';color:' + fg + '">' + t + '</span>';
@@ -235,6 +235,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .thead span+span,.trow .c+.c{border-left:1px solid rgba(148,190,230,.18)}
 .lrow{display:flex;gap:8px;margin:8px 0;align-items:center}
 .lrow .inp{flex:1;min-width:0}
+.rplats{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;margin:8px 0 10px}
+.rplat{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#cfe0f5}
+.rplat svg{width:26px;height:26px;flex:none}
+.dnrow{display:flex;gap:8px;margin-bottom:10px}
+.dnrow .dnext{flex:1;margin-bottom:0}
+.dnno{flex:0 0 auto !important;width:auto !important;background:#3a2a2a !important;color:#f0c8c8 !important;padding:0 14px}
+.dnmod{background:#93c5fd !important;color:#0f1b2e !important}
+.notebox{margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.notebox textarea{width:100%;box-sizing:border-box;resize:vertical}
 .vpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
 .vred{color:#f87171;font-weight:800}
 .vgreen{color:#34d399;font-weight:800}
@@ -272,7 +281,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._r = this.attachShadow({ mode: 'open' });
       let _f = []; try { _f = JSON.parse(localStorage.getItem('ordini_amazon_filtri') || '[]') || []; } catch (e) { _f = []; }
       this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
-      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false;
+      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._advOk = null; this._linkEdit = null;
       this._r.addEventListener('click', e => this._click(e));
       this._r.addEventListener('input', e => this._onInput(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
@@ -362,7 +371,13 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
       else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
-      else if (a === 'advance') this._advance(Number(v));
+      else if (a === 'advance') { if (this._advOk === Number(v)) { this._advOk = null; this._advance(Number(v)); } else { this._advOk = Number(v); this._render(); } }
+      else if (a === 'adv-no') { this._advOk = null; this._render(); }
+      else if (a === 'stato-pop') { this._statoPop = Number(v); this._render(); }
+      else if (a === 'stato-close') { this._statoPop = null; this._render(); }
+      else if (a === 'stato-set') this._setStato(this._statoPop, v);
+      else if (a === 'edit-link') { this._linkEdit = Number(v); this._render(); }
+      else if (a === 'salva-note') this._salvaNote(Number(v));
       else if (a === 'edit') {
         const x = this._s.items.find(i => i.nr === Number(v));
         if (x) {
@@ -400,12 +415,36 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._busy = false;
     }
 
+    async _setStato(nr, stato) {
+      const x = this._s.items.find(i => i.nr === nr); if (!x || this._busy) return;
+      this._busy = true;
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { stato, ultima: oggiYmd() })); this._statoPop = null; await this._load(); }
+      catch (e) { this._s.err = 'Aggiornamento non riuscito: ' + ((e && e.message) || e); this._statoPop = null; this._render(); }
+      this._busy = false;
+    }
+
+    async _salvaNote(nr) {
+      const x = this._s.items.find(i => i.nr === nr); if (!x) return;
+      const note = ((this._r.querySelector('[data-k="note-edit"]') || {}).value) || '';
+      this._busy = true;
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { note })); await this._load(); }
+      catch (e) { this._s.err = 'Salvataggio note non riuscito: ' + ((e && e.message) || e); this._render(); }
+      this._busy = false;
+    }
+
+    _statoDialog() {
+      const x = this._s.items.find(i => i.nr === this._statoPop); if (!x) return '';
+      const btns = [...STATI_ORD, ...STATI_EXTRA].map(st => '<button class="pill' + (x.stato === st ? ' on' : '') + '" style="background:' + STC[st] + '" data-a="stato-set" data-v="' + esc(st) + '">' + esc(st) + '</button>').join('');
+      return '<div class="ov"><div class="dlg"><div class="top"><span>Modifica stato #' + esc(x.nr) + '</span><button class="x" data-a="stato-close">✕</button></div>' +
+        '<div class="q" style="font-size:15px;margin:8px 0">Scegli il nuovo stato</div><div class="pills">' + btns + '</div></div></div>';
+    }
+
     async _salvaLink(nr) {
       const x = this._s.items.find(i => i.nr === nr); if (!x) return;
       const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
       if (!link) return;
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); await this._load(); }
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
@@ -572,8 +611,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
         ['ASIN', x.asin], ['Tipologia', x.tipo], ['Prezzo intero', fEur(toNum(x.prezzo))], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
         ['Rimborso', fEur(toNum(x.rimborso))], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
-        ['Note', x.note], ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
+        ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
       ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v) + '</b></div>').join('');
+      const hasLink = !!(x.link_recensione || x.recensione);
+      const editingLink = this._linkEdit === x.nr;
+      let linkBlock = '';
+      if (x.stato === 'Recensione scritta' || editingLink) {
+        linkBlock = '<div class="lrow"><input class="inp" data-k="rec-link" type="text" value="' + esc(x.link_recensione || x.recensione || '') + '" placeholder="Incolla il link della recensione"><button class="btn p" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Modifica link recensione' : 'Salva link') + '</button></div>';
+      } else if (hasLink) {
+        linkBlock = '<div class="lrow"><a class="recbtn" href="' + esc(x.link_recensione || x.recensione) + '" target="_blank" rel="noopener">Apri recensione ↗</a><button class="btn g" data-a="edit-link" data-v="' + esc(x.nr) + '">Modifica link recensione</button></div>';
+      }
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -589,9 +636,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#fb923c">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
-        ((x.link_recensione || x.recensione) ? '<a class="recbtn" href="' + esc((x.link_recensione || x.recensione)) + '" target="_blank" rel="noopener">Apri recensione ↗</a>' : '<div class="lrow"><input class="inp" data-k="rec-link" type="text" placeholder="Incolla il link della recensione"><button class="btn p" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button></div>') +
-        (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">Passa a ' + esc(next) + ' →</button>' : '') +
+        linkBlock +
+        '<div class="dnrow">' + (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '') + (this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '') + '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button></div>' +
         '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
+        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
         del +
       '</div></div>';
     }
@@ -666,6 +714,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 
     _dialog() {
       if (this._set) return this._settingsDialog();
+      if (this._statoPop != null) return this._statoDialog();
       if (this._foto != null) return this._fotoDialog();
       if (this._rec != null && !this._w && !this._ok) return this._riepilogoDialog();
       if (this._ok) {
