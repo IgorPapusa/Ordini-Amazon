@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.12';
+  const VERSIONE = '1.0.13';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -50,6 +50,7 @@
   const PROFILI = ['Ivano83C', 'Mariana', 'Natalia', 'Zina'];
   const PROF_COL = { 'Ivano83C': '#eab308', 'Mariana': '#86efac', 'Natalia': '#d946ef', 'Zina': '#fca5a5' };
   const CANALI = ['@testiamazonitabot', '@crisbugia'];
+  const CANALE_COL = { '@testiamazonitabot': '#38bdf8', '@crisbugia': '#f472b6' };
 
   const ORD_RE = /^\d{3}-\d{7}-\d{7}$/;
   const ASIN_RE = /^[A-Z0-9]{10}$/;
@@ -272,6 +273,13 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rfoot .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
 .rfoot .g{background:#1e293b;color:#cbd5e1}
 .vblue{color:#60a5fa;font-weight:800;font-size:15px}
+.cdd{width:100%;display:flex;align-items:center;gap:10px;background:#0f2238;color:#e6f0fb;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:12px 14px;font-weight:800;font-size:14px;text-align:left;cursor:pointer}
+.cdd .car{margin-left:auto;color:#93a9c4}
+.cdot{width:10px;height:10px;border-radius:50%;flex:none}
+.cmenu{margin-top:6px;background:#0f2238;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:6px;display:grid;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.copt{display:flex;align-items:center;gap:10px;background:transparent;border:0;border-radius:10px;padding:11px 12px;color:var(--c);font-weight:800;font-size:14px;text-align:left;cursor:pointer}
+.copt i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.copt:hover{background:rgba(255,255,255,.06)}
 .tgrp{display:inline-flex;gap:6px}
 .tg{border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.04);color:#93a9c4;border-radius:10px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800}
 .tg.on{background:#6ed3a0;color:#0f1b2e;border-color:#6ed3a0}
@@ -396,12 +404,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         this._keepStep();
         const [k, val] = v.split('|');
         this._w.v[k] = val;
+        if (k === 'canale') this._w.canaleOpen = false;
         if (k === 'tipo') {
           const pct = this._pct(val);
           const cc = calcRimb(this._w.v.prezzo, this._w.v.costo, pct); if (cc != null) this._w.v.rimborso = cc;
         }
         this._render();
       }
+      else if (a === 'canale-open') { this._keepStep(); this._w.canaleOpen = !this._w.canaleOpen; this._render(); }
       else if (a === 'fdd') { this._s.fddOpen = !this._s.fddOpen; this._render(); }
       else if (a === 'filter') {
         const f = this._s.filters;
@@ -571,7 +581,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     _keepStep() {
       if (!this._w) return;
       const st = STEPS[this._w.i]; if (!st) return;
-      if (st.k === 'profilo') { const cs = this._r.querySelector('[data-k="canale"]'); if (cs) this._w.v.canale = cs.value || ''; return; }
+      if (st.k === 'profilo') return;
       const el = this._r.querySelector('[data-k]');
       if (!el) return;
       if (st.k === 'prezzo') {
@@ -777,8 +787,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       if (st.k === 'profilo') {
         const plat = '<div class="plat">' + ['amazon', 'telegram', 'paypal'].map(p => '<div>' + this._platIco(p) + '<span>' + (p === 'amazon' ? 'Amazon' : p === 'telegram' ? 'Telegram' : 'PayPal') + '</span></div>').join('') + '</div>';
         const pills = PROFILI.map(p => '<button class="pill' + (v.profilo === p ? ' on' : '') + '" style="background:' + PROF_COL[p] + '" data-a="pick" data-v="profilo|' + esc(p) + '">' + esc(p) + '</button>').join('');
-        const canale = '<div class="lbl" style="margin-top:12px">Canale Telegram</div><select class="inp" data-k="canale" style="font-size:13px;padding:8px"><option value="">Scegli il canale…</option>' + CANALI.map(c => '<option value="' + esc(c) + '"' + (v.canale === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
-        return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>' + canale;
+        const cur = v.canale || '';
+        const curCol = CANALE_COL[cur] || '#93a9c4';
+        const cdd = '<div class="lbl" style="margin-top:12px">Canale Telegram</div>' +
+          '<button class="cdd" data-a="canale-open" style="border-color:' + curCol + '"><span class="cdot" style="background:' + curCol + '"></span><span>' + (cur ? esc(cur) : 'Scegli il canale…') + '</span><span class="car">▾</span></button>' +
+          (this._w.canaleOpen ? '<div class="cmenu">' + CANALI.map(c => '<button class="copt" data-a="pick" data-v="canale|' + esc(c) + '" style="--c:' + CANALE_COL[c] + '"><i></i>' + esc(c) + '</button>').join('') + '</div>' : '');
+        return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>' + cdd;
       }
       if (st.k === 'stato') {
         const ord = STATI_ORD.map(s => '<button class="pill' + (v.stato === s ? ' on' : '') + '" style="background:' + STC[s] + '" data-a="pick" data-v="stato|' + esc(s) + '">' + esc(s) + '</button>').join('<span class="arr">→</span>');
