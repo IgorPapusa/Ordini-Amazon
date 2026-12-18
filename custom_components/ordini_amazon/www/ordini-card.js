@@ -2,11 +2,18 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.8';
-  const cellHtml = (k, v) => {
+  const VERSIONE = '1.0.9';
+  let TASSE_OK = null;
+  const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
     const pill = (bg, fg) => '<span class="vpill" style="background:' + bg + ';color:' + fg + '">' + t + '</span>';
     if (k === 'N. ordine') return pill('#1e3a8a', '#dbeafe');
+    if (k === 'Prezzo intero') return '<span class="vred">' + t + '</span>';
+    if (k === 'Tasse PayPal coperte' && nr != null) {
+      const cur = v || 'No';
+      const btn = o => { const conf = TASSE_OK === nr + '|' + o; return '<button class="tg' + (cur === o ? ' on' : '') + (conf ? ' conf' : '') + '" data-a="tasse" data-v="' + nr + '|' + o + '">' + (conf ? 'Conferma ' + o : o) + '</button>'; };
+      return '<span class="tgrp">' + btn('Sì') + btn('No') + '</span>';
+    }
     if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>';
     if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
     if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
@@ -244,6 +251,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnmod{background:#93c5fd !important;color:#0f1b2e !important}
 .notebox{margin:10px 0;display:flex;flex-direction:column;gap:6px}
 .notebox textarea{width:100%;box-sizing:border-box;resize:vertical}
+.rplats{justify-content:center;gap:8px 14px}
+.pbtn{border:0;font:inherit;font-size:11px;font-weight:800;color:#1b1206;padding:3px 10px;border-radius:999px;cursor:pointer}
+.dnrow .dnext,.dbtn button{height:40px;font-size:14px;margin-bottom:6px}
+.dbtn{margin-bottom:6px}
+.tgrp{display:inline-flex;gap:6px}
+.tg{border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.04);color:#93a9c4;border-radius:10px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800}
+.tg.on{background:#6ed3a0;color:#0f1b2e;border-color:#6ed3a0}
+.tg.conf{background:#fb923c;color:#1b1206;border-color:#fb923c}
+.vred{color:#f87171;font-weight:800}
 .vpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
 .vred{color:#f87171;font-weight:800}
 .vgreen{color:#34d399;font-weight:800}
@@ -281,7 +297,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._r = this.attachShadow({ mode: 'open' });
       let _f = []; try { _f = JSON.parse(localStorage.getItem('ordini_amazon_filtri') || '[]') || []; } catch (e) { _f = []; }
       this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
-      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._advOk = null; this._linkEdit = null;
+      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._advOk = null; this._linkEdit = null; this._profPop = null;
       this._r.addEventListener('click', e => this._click(e));
       this._r.addEventListener('input', e => this._onInput(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
@@ -372,6 +388,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
       else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
       else if (a === 'advance') { if (this._advOk === Number(v)) { this._advOk = null; this._advance(Number(v)); } else { this._advOk = Number(v); this._render(); } }
+      else if (a === 'prof-pop') { const [nr, k] = v.split('|'); this._profPop = { nr: Number(nr), k }; this._render(); }
+      else if (a === 'prof-close') { this._profPop = null; this._render(); }
+      else if (a === 'prof-set') this._setCampo(this._profPop.nr, { [this._profPop.k]: v });
+      else if (a === 'tasse') {
+        const [nr, val] = v.split('|'); const n = Number(nr);
+        const x = this._s.items.find(i => i.nr === n); if (!x || (x.tasse || 'No') === val) return;
+        if (TASSE_OK === v) { TASSE_OK = null; this._setCampo(n, { tasse: val }); }
+        else { TASSE_OK = v; this._render(); }
+      }
       else if (a === 'adv-no') { this._advOk = null; this._render(); }
       else if (a === 'stato-pop') { this._statoPop = Number(v); this._render(); }
       else if (a === 'stato-close') { this._statoPop = null; this._render(); }
@@ -437,6 +462,21 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const btns = [...STATI_ORD, ...STATI_EXTRA].map(st => '<button class="pill' + (x.stato === st ? ' on' : '') + '" style="background:' + STC[st] + '" data-a="stato-set" data-v="' + esc(st) + '">' + esc(st) + '</button>').join('');
       return '<div class="ov"><div class="dlg"><div class="top"><span>Modifica stato #' + esc(x.nr) + '</span><button class="x" data-a="stato-close">✕</button></div>' +
         '<div class="q" style="font-size:15px;margin:8px 0">Scegli il nuovo stato</div><div class="pills">' + btns + '</div></div></div>';
+    }
+
+    async _setCampo(nr, patch) {
+      const x = this._s.items.find(i => i.nr === nr); if (!x || this._busy) return;
+      this._busy = true;
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, patch)); this._profPop = null; await this._load(); }
+      catch (e) { this._s.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._profPop = null; this._render(); }
+      this._busy = false;
+    }
+
+    _profDialog() {
+      const pp = this._profPop; const x = this._s.items.find(i => i.nr === pp.nr); if (!x) return '';
+      const lab = pp.k === 'amazon' ? 'Amazon' : pp.k === 'telegram' ? 'Telegram' : 'PayPal';
+      const btns = PROFILI.map(pr => '<button class="pill' + (x[pp.k] === pr ? ' on' : '') + '" style="background:' + PROF_COL[pr] + '" data-a="prof-set" data-v="' + esc(pr) + '">' + esc(pr) + '</button>').join('');
+      return '<div class="ov"><div class="dlg"><div class="top"><span>Profilo ' + lab + ' · #' + esc(x.nr) + '</span><button class="x" data-a="prof-close">✕</button></div><div class="pills" style="margin-top:10px">' + btns + '</div></div></div>';
     }
 
     async _salvaLink(nr) {
@@ -605,14 +645,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const x = this._s.items.find(i => i.nr === this._rec); if (!x) return '';
       const col = STC[x.stato] || '#a78bfa';
       const link = x.asin ? 'https://www.amazon.it/dp/' + encodeURIComponent(x.asin) : '';
-      const plat = (k, lab, ico) => '<div class="rplat">' + ico + '<span>' + lab + '</span><b class="rpb" style="background:' + (PROF_COL[x[k]] || '#93a9c4') + '">' + esc(x[k] || '–') + '</b></div>';
+      const plat = (k, lab, ico) => '<div class="rplat">' + ico + '<span>' + lab + '</span><button class="pbtn" data-a="prof-pop" data-v="' + esc(x.nr) + '|' + k + '" style="background:' + (PROF_COL[x[k]] || '#93a9c4') + '">' + esc(x[k] || '–') + '</button></div>';
       const icoA = ICO_A, icoT = ICO_T, icoP = ICO_P;
       const rows = [
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
         ['ASIN', x.asin], ['Tipologia', x.tipo], ['Prezzo intero', fEur(toNum(x.prezzo))], ['Costo a carico mio', x.costo ? fEur(toNum(x.costo)) : '–'],
         ['Rimborso', fEur(toNum(x.rimborso))], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato], ['Ultima data', x.ultima ? fDate(x.ultima) : '–'],
         ['Canale', x.canale], ['Pagato', fEur(toNum(x.pagato))],
-      ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v) + '</b></div>').join('');
+      ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const hasLink = !!(x.link_recensione || x.recensione);
       const editingLink = this._linkEdit === x.nr;
       let linkBlock = '';
@@ -636,10 +676,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(toNum(x.prezzo)) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#fb923c">' + fEur(x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso)) + '</b></div><div><small>RIMBORSATO</small><b style="color:#34d399">' + fEur(x.stato === 'Rimborsato' ? toNum(x.rimborso) : 0) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
+        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
         linkBlock +
         '<div class="dnrow">' + (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '') + (this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '') + '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button></div>' +
         '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
-        '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="3">' + esc(x.note || '') + '</textarea><button class="btn p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div>' +
         del +
       '</div></div>';
     }
@@ -714,6 +754,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 
     _dialog() {
       if (this._set) return this._settingsDialog();
+      if (this._profPop != null) return this._profDialog();
       if (this._statoPop != null) return this._statoDialog();
       if (this._foto != null) return this._fotoDialog();
       if (this._rec != null && !this._w && !this._ok) return this._riepilogoDialog();
