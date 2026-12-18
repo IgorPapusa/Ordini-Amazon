@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.5';
+  const VERSIONE = '1.0.6';
   const calcRimb = (prezzo, costo, pct) => { const p = toNum(prezzo), c = toNum(costo); if (p != null && c != null) return String(r2(p - c)).replace('.', ','); if (p != null && pct != null) return String(r2(p * pct / 100)).replace('.', ','); return null; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
@@ -216,9 +216,13 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.thead,.trow{display:grid;grid-template-columns:max-content max-content max-content minmax(140px,1fr) minmax(80px,max-content) max-content max-content max-content max-content max-content max-content max-content max-content max-content;align-items:center;gap:12px;min-width:0;width:100%}
+.thead,.trow{display:grid;grid-template-columns:64px 84px 96px minmax(170px,1.6fr) 120px 170px 120px 120px 96px 92px 130px 84px 210px 110px;align-items:center;gap:0;min-width:1280px;width:100%}
 .thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
 .thead .r,.trow .r{text-align:right;justify-self:end}
+.thead span,.trow .c{padding:0 8px;min-width:0}
+.thead span+span,.trow .c+.c{border-left:1px solid rgba(148,190,230,.18)}
+.lrow{display:flex;gap:8px;margin:8px 0;align-items:center}
+.lrow .inp{flex:1;min-width:0}
 .thead .sort{cursor:pointer;user-select:none}
 .thead .sort:hover{color:#e6f0fb}
 .trow.alt{background:rgba(96,165,250,.09)}
@@ -335,6 +339,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         try { localStorage.setItem('ordini_amazon_filtri', JSON.stringify(this._s.filters)); } catch (e) {}
         this._s.limit = 15; this._render();
       }
+      else if (a === 'salva-link') this._salvaLink(Number(v));
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
       else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
@@ -373,6 +378,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         this._confirmDel = null; this._rec = null;
         await this._load();
       } catch (e) { this._s.err = 'Eliminazione non riuscita: ' + ((e && e.message) || e); this._render(); }
+      this._busy = false;
+    }
+
+    async _salvaLink(nr) {
+      const x = this._s.items.find(i => i.nr === nr); if (!x) return;
+      const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
+      if (!link) return;
+      this._busy = true;
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); await this._load(); }
+      catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
 
@@ -557,7 +572,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="rplats">' + plat('amazon', 'Amazon', icoA) + plat('telegram', 'Telegram', icoT) + plat('paypal', 'PayPal', icoP) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         '<div style="margin:10px 0;font-size:13px;color:#93a9c4">Articolo su Amazon: ' + asinHtml + '</div>' +
-        ((x.link_recensione || x.recensione) ? '<a class="recbtn" href="' + esc((x.link_recensione || x.recensione)) + '" target="_blank" rel="noopener">Apri recensione ↗</a>' : (x.stato === 'Attesa Rimborso' ? '<div class="hint" style="margin:6px 0">Nessun link recensione salvato.</div>' : '')) +
+        ((x.link_recensione || x.recensione) ? '<a class="recbtn" href="' + esc((x.link_recensione || x.recensione)) + '" target="_blank" rel="noopener">Apri recensione ↗</a>' : '<div class="lrow"><input class="inp" data-k="rec-link" type="text" placeholder="Incolla il link della recensione"><button class="btn p" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button></div>') +
         (next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">Passa a ' + esc(next) + ' →</button>' : '') +
         '<div class="dbtn"><button class="g" data-a="rec-close">Chiudi</button><button class="p" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button></div>' +
         del +
