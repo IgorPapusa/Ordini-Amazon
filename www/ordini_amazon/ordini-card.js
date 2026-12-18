@@ -2,6 +2,8 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
+  const VERSIONE = '1.0.4';
+  const calcRimb = (prezzo, costo, pct) => { const p = toNum(prezzo), c = toNum(costo); if (p != null && c != null) return String(r2(p - c)).replace('.', ','); if (p != null && pct != null) return String(r2(p * pct / 100)).replace('.', ','); return null; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -214,9 +216,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.thead,.trow{display:grid;grid-template-columns:44px 74px 84px minmax(150px,1.6fr) minmax(90px,1fr) 112px 100px 104px 84px 88px 118px 84px minmax(150px,1.4fr) 96px;align-items:center;gap:10px;min-width:1180px}
+.thead,.trow{display:grid;grid-template-columns:max-content max-content max-content minmax(140px,1fr) minmax(80px,max-content) max-content max-content max-content max-content max-content max-content max-content max-content max-content;align-items:center;gap:12px;min-width:0;width:100%}
 .thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
 .thead .r,.trow .r{text-align:right;justify-self:end}
+.thead .sort{cursor:pointer;user-select:none}
+.thead .sort:hover{color:#e6f0fb}
+.trow.alt{background:rgba(96,165,250,.09)}
+.trow .asinl{color:#60a5fa;text-decoration:none;font-weight:600}
+.trow .asinl:hover{text-decoration:underline}
+@media (max-width:720px){.thead{display:none}.tbl{overflow-x:visible}.trow{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}.trow .c{white-space:normal;overflow:visible;text-overflow:clip}.trow .art{flex-basis:100%;font-size:15px;white-space:normal}.trow .ven{flex:1 1 auto}.trow .c.r{margin-left:auto}}
 .trow{padding:6px 12px 6px 16px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
 .trow:hover{background:rgba(255,255,255,.07)}
 .trow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -232,13 +240,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .trow .st{font-size:11px;padding:3px 9px}
 .trow .avv .cd{font-size:11px;padding:2px 8px}
 .rbtn{display:inline-block;font-size:12px;font-weight:800;color:#e6f0fb;padding:4px 10px;border-radius:10px;border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.05);white-space:nowrap}
+.ver{font-size:11px;color:#7f95b2;margin-top:2px}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
     constructor() {
       super();
       this._r = this.attachShadow({ mode: 'open' });
-      this._s = { items: [], ready: false, err: '', filters: [], limit: 15, q: '', cfg: Object.assign({}, DEFAULT_SET) };
+      let _f = []; try { _f = JSON.parse(localStorage.getItem('ordini_amazon_filtri') || '[]') || []; } catch (e) { _f = []; }
+      this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
       this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false;
       this._r.addEventListener('click', e => this._click(e));
       this._r.addEventListener('input', e => this._onInput(e));
@@ -291,7 +301,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const cs = this._r.querySelector('[data-k="costo"]');
       const rb = this._r.querySelector('[data-k="rimborso"]');
       if (!pz || !rb) return;
-      if (cs && cs.value.trim() !== '') return;
+      if (cs && cs.value.trim() !== '') { const r = calcRimb(pz.value, cs.value, null); if (r != null) rb.value = r; return; }
       const pct = this._pct(this._w.v.tipo);
       const p = toNum(pz.value);
       if (p != null && pct != null) rb.value = String(r2(p * pct / 100)).replace('.', ',');
@@ -313,8 +323,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         this._w.v[k] = val;
         if (k === 'tipo') {
           const pct = this._pct(val);
-          const p = toNum(this._w.v.prezzo);
-          if (pct != null && p != null) this._w.v.rimborso = String(r2(p * pct / 100)).replace('.', ',');
+          const cc = calcRimb(this._w.v.prezzo, this._w.v.costo, pct); if (cc != null) this._w.v.rimborso = cc;
         }
         this._render();
       }
@@ -323,8 +332,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         const f = this._s.filters;
         if (v === 'Tutti') this._s.filters = [];
         else { const i = f.indexOf(v); if (i >= 0) f.splice(i, 1); else f.push(v); }
+        try { localStorage.setItem('ordini_amazon_filtri', JSON.stringify(this._s.filters)); } catch (e) {}
         this._s.limit = 15; this._render();
       }
+      else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
       else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
       else if (a === 'advance') this._advance(Number(v));
@@ -428,8 +439,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         const rimbDom = (this._r.querySelector('[data-k="rimborso"]') || {}).value || '';
         const pct = this._pct(this._w.v.tipo);
         const p = toNum((this._r.querySelector('[data-k="prezzo"]') || {}).value);
-        if (pct != null && p != null) this._w.v.rimborso = String(r2(p * pct / 100)).replace('.', ',');
-        else this._w.v.rimborso = rimbDom;
+        const cc = calcRimb((this._r.querySelector('[data-k="prezzo"]') || {}).value, this._w.v.costo, pct);
+        if (cc != null) this._w.v.rimborso = cc; else this._w.v.rimborso = rimbDom;
       } else if (st.k === 'note') {
         this._w.v.note = el.value || '';
       } else {
@@ -667,23 +678,38 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const q = (s.q || '').trim().toLowerCase();
       const byQ = x => !q || [x.articolo, x.venditore, x.ordine, x.asin, x.amazon, x.nr].some(v => String(v == null ? '' : v).toLowerCase().includes(q));
       const list = s.items.filter(x => (s.filters.length === 0 || s.filters.includes(x.stato)) && byQ(x));
+      const SF = { nr: 'nr', data: 'data', profilo: 'amazon', articolo: 'articolo', venditore: 'venditore', ordine: 'ordine', asin: 'asin', tipo: 'tipo', prezzo: 'prezzo', rimborso: 'rimborso', stato: 'stato', agg: 'ultima' };
+      const NUM = { nr: 1, prezzo: 1, rimborso: 1 };
+      if (s.sort && SF[s.sort.k]) {
+        const f = SF[s.sort.k], nm = !!NUM[s.sort.k];
+        const val = x => nm ? (toNum(x[f]) ?? -Infinity) : String(x[f] == null ? '' : x[f]).toLowerCase();
+        list.sort((a, b) => { const x = val(a), y = val(b); const r = x < y ? -1 : x > y ? 1 : 0; return (r * s.sort.d) || ((a.nr || 0) - (b.nr || 0)); });
+      }
       let out = '';
       if (!list.length) out += '<div class="empty">Nessun ordine. Tocca “Nuovo ordine” per iniziare.</div>';
       const dS = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '–';
-      if (list.length) out += '<div class="thead"><span>NR</span><span>Data</span><span>Profilo</span><span>Articolo</span><span>Venditore</span><span>N. ordine</span><span>ASIN</span><span>Tipo</span><span class="r">Prezzo</span><span class="r">Rimborso</span><span>Stato</span><span>Agg.</span><span>Avviso</span><span></span></div>';
-      out += list.slice(0, s.limit).map(x => {
+      if (list.length) {
+        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', '']];
+        out += '<div class="thead">' + HD.map(([k, l, c]) => {
+          if (!l) return '<span></span>';
+          if (!k) return '<span class="' + (c || '') + '">' + l + '</span>';
+          const ar = s.sort && s.sort.k === k ? (s.sort.d > 0 ? ' ▲' : ' ▼') : '';
+          return '<span class="' + (c || '') + ' sort" data-a="sort" data-v="' + k + '">' + l + ar + '</span>';
+        }).join('') + '</div>';
+      }
+      out += list.slice(0, s.limit).map((x, i) => {
         const col = STC[x.stato] || '#a78bfa';
         const blink = x.stato === 'Da recensire' && scaduto(x, s.cfg) ? ' blink' : '';
         const pc = PROF_COL[x.amazon] || '#93a9c4';
         const tipo = x.tipo ? '<span class="tpill" style="background:' + (TIPO_COL[x.tipo] || '#22d3ee') + '">' + esc(x.tipo) + '</span>' : '';
-        return '<div class="trow" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
+        return '<div class="trow' + (i % 2 ? ' alt' : '') + '" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
           '<span class="c nr">#' + esc(x.nr) + '</span>' +
           '<span class="c">' + esc(dS(x.data)) + '</span>' +
           '<span class="c">' + (x.amazon ? '<span class="pbadge" style="background:' + pc + '">' + esc(x.amazon) + '</span>' : '') + '</span>' +
           '<span class="c art">' + esc(x.articolo || '') + '</span>' +
           '<span class="c ven">' + esc(x.venditore || '') + '</span>' +
           '<span class="c ord">' + esc(x.ordine || '') + '</span>' +
-          '<span class="c asin">' + esc(x.asin || '') + '</span>' +
+          '<span class="c asin">' + (x.asin ? '<a class="asinl" href="https://www.amazon.it/dp/' + esc(x.asin) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(x.asin) + ' ↗</a>' : '') + '</span>' +
           '<span class="c">' + tipo + '</span>' +
           '<span class="c r pz">' + fEur(toNum(x.prezzo)) + '</span>' +
           '<span class="c r rb">' + fEur(toNum(x.rimborso)) + '</span>' +
@@ -728,7 +754,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
       this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="title">' + esc(c.title) +
-        '</div><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
+        '</div><div class="ver">v' + VERSIONE + '</div><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
       if (s.ready) this._renderList();
       if (focus) { const se = this._r.querySelector('.search'); if (se) { se.focus(); try { se.setSelectionRange(se.value.length, se.value.length); } catch (_) { /* ignore */ } } }
     }
