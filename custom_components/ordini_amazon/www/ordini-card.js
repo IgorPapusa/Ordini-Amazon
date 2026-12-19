@@ -2,11 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-<<<<<<< HEAD
   const VERSIONE = '1.0.18';
-=======
-  const VERSIONE = '1.0.17';
->>>>>>> 238f79aea5d14ea4c65a707813ec5de2b5439aa9
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
