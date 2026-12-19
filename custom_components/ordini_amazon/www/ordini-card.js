@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.15';
+  const VERSIONE = '1.0.16';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -269,6 +269,20 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rrow3 .d.warn{animation:warnBlink .5s ease-in-out 6;border-color:#fbbf24}
 @keyframes warnBlink{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.9)}}
 .rrow3 .d.ask{background:rgba(248,113,113,.35);color:#fff}
+@media (max-width:720px){
+  .dlg{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box;overflow-x:hidden}
+  .dlg input,.dlg select,.dlg textarea,.dlg .grid2>*{min-width:0;max-width:100%;box-sizing:border-box}
+  .rplats{flex-wrap:nowrap!important;justify-content:space-between;gap:4px}
+  .rplat{font-size:10px;gap:3px;min-width:0}
+  .rplat svg{width:20px;height:20px}
+  .pbtn{font-size:10px;padding:2px 6px}
+  .plat{gap:4px}
+  .plat div{font-size:10px}
+  .rbot{grid-template-columns:1fr;gap:8px}
+  .rrow3{gap:6px}
+  .rrow3 button{font-size:12px;height:42px;padding:0 4px}
+  .rrow{gap:6px}
+}
 .rrow .dnext{margin:0}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
