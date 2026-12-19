@@ -10,6 +10,7 @@ API (richiedono autenticazione):
 - POST /api/ordini_amazon/elimina   {nr}        -> rimuove un ordine
 - GET  /api/ordini_amazon/impostazioni          -> {"giorni_recensione": 6, "giorni_rimborso_lavorativi": 7}
 - POST /api/ordini_amazon/impostazioni {...}    -> salva le impostazioni
+- GET  /api/ordini_amazon/esporta              -> file .xlsx con tutti gli ordini
 
 Migrazione una tantum: se il file ordini.json non esiste, importa gli eventi di
 calendar.ordini_amazon (prima crea un backup del calendario).
@@ -213,6 +214,167 @@ class OrdiniEliminaView(HomeAssistantView):
         return self.json({"ok": True, "nr": nr})
 
 
+
+COLONNE_EXCEL = [
+    ("Nr", "nr", "t"), ("Data", "data", "t"), ("Venditore", "venditore", "t"),
+    ("N. ordine", "ordine", "t"), ("Articolo", "articolo", "t"), ("ASIN", "asin", "t"),
+    ("Tipologia", "tipo", "t"), ("Prezzo", "prezzo", "n"), ("Rimborso", "rimborso", "n"),
+    ("Costo a carico", "costo", "n"), ("Stato", "stato", "t"), ("Ultima data", "ultima", "t"),
+    ("Tasse PayPal coperte", "tasse", "t"), ("Profilo Amazon", "amazon", "t"),
+    ("Profilo Telegram", "telegram", "t"), ("Profilo PayPal", "paypal", "t"),
+    ("Canale", "canale", "t"), ("Note", "note", "t"), ("Link recensione", "link_recensione", "t"),
+]
+
+
+def _num_excel(v):
+    if v is None or v == "":
+        return None
+    try:
+        return float(str(v).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _col_letter(i: int) -> str:
+    out = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        out = chr(65 + r) + out
+    return out
+
+
+def _xml_esc(text) -> str:
+    return (str(text).replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def _costruisci_xlsx(ordini: list[dict]) -> bytes:
+    """Crea un file .xlsx con la sola libreria standard (zipfile): nessuna rete richiesta."""
+    import io
+    import zipfile
+
+    righe = []
+    intestazione = "".join(
+        f'<c r="{_col_letter(i)}1" t="inlineStr" s="1"><is><t>{_xml_esc(t)}</t></is></c>'
+        for i, (t, _k, _ty) in enumerate(COLONNE_EXCEL)
+    )
+    righe.append(f'<row r="1">{intestazione}</row>')
+
+    for n, o in enumerate(ordini, start=2):
+        celle = []
+        prezzo = _num_excel(o.get("prezzo"))
+        rimb = _num_excel(o.get("rimborso"))
+        costo = _num_excel(o.get("costo"))
+        if costo is None and prezzo is not None and rimb is not None:
+            costo = round(prezzo - rimb, 2)
+        valori = dict(o, costo=costo)
+        for i, (_t, k, ty) in enumerate(COLONNE_EXCEL):
+            ref = f"{_col_letter(i)}{n}"
+            v = valori.get(k)
+            if ty == "n":
+                num = _num_excel(v)
+                if num is not None:
+                    celle.append(f'<c r="{ref}" s="2"><v>{num}</v></c>')
+                continue
+            if v is None or v == "":
+                continue
+            celle.append(f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{_xml_esc(v)}</t></is></c>')
+        righe.append(f'<row r="{n}">{"".join(celle)}</row>')
+
+    ultima_col = _col_letter(len(COLONNE_EXCEL) - 1)
+    larghezze = [8, 12, 16, 22, 36, 14, 14, 12, 12, 14, 16, 13, 16, 16, 16, 16, 22, 40, 36]
+    cols = "".join(
+        f'<col min="{i + 1}" max="{i + 1}" width="{w}" customWidth="1"/>'
+        for i, w in enumerate(larghezze[:len(COLONNE_EXCEL)])
+    )
+    ultima_riga = len(ordini) + 1
+
+    sheet = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetViews><sheetView workbookViewId="0">'
+        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+        '</sheetView></sheetViews>'
+        f'<cols>{cols}</cols>'
+        f'<sheetData>{"".join(righe)}</sheetData>'
+        f'<autoFilter ref="A1:{ultima_col}{ultima_riga}"/>'
+        '</worksheet>'
+    )
+    workbook = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="Ordini" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    styles = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fills count="3"><fill><patternFill patternType="none"/></fill>'
+        '<fill><patternFill patternType="gray125"/></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E7F7"/><bgColor indexed="64"/></patternFill></fill></fills>'
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="3">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+        '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        '</cellXfs></styleSheet>'
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        '</Types>'
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    wb_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", content_types)
+        z.writestr("_rels/.rels", rels)
+        z.writestr("xl/workbook.xml", workbook)
+        z.writestr("xl/_rels/workbook.xml.rels", wb_rels)
+        z.writestr("xl/styles.xml", styles)
+        z.writestr("xl/worksheets/sheet1.xml", sheet)
+    return buf.getvalue()
+
+
+class OrdiniEsportaView(HomeAssistantView):
+    url = "/api/ordini_amazon/esporta"
+    name = "api:ordini_amazon:esporta"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        _, path = _paths(hass)
+        data = await hass.async_add_executor_job(_read, path)
+        ordini = sorted(data.get("ordini", []), key=lambda x: x.get("nr") or 0)
+        contenuto = await hass.async_add_executor_job(_costruisci_xlsx, ordini)
+        return web.Response(
+            body=contenuto,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": 'attachment; filename="ordini_amazon.xlsx"'},
+        )
+
+
 class ImpostazioniView(HomeAssistantView):
     url = "/api/ordini_amazon/impostazioni"
     name = "api:ordini_amazon:impostazioni"
@@ -272,6 +434,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(OrdiniSalvaView())
     hass.http.register_view(OrdiniEliminaView())
     hass.http.register_view(ImpostazioniView())
+    hass.http.register_view(OrdiniEsportaView())
 
     async def _migra_dopo_avvio(_event=None) -> None:
         await _migra(hass, base, path)
