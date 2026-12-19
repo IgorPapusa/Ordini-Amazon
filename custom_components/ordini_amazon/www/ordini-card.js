@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.34';
+  const VERSIONE = '1.0.35';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -439,6 +439,16 @@ ha-card.chiaro .msg{color:#7f1d1d}
 .full-dlg .rrow3 button,.full-dlg .rfoot button,.full-dlg .rcol .dnext{height:40px}
 .rbot .linkbox .inp{height:36px}
 .rbot .linkbox .nsave{height:30px;width:auto;min-width:78px;padding:0 10px;font-size:12px;line-height:30px;white-space:nowrap;align-self:center;border-radius:10px}
+/* v1.0.35 — mobile: righe a scheda, niente scorrimento orizzontale */
+@media (max-width:720px){
+  .thead{display:none}
+  .tbl{overflow-x:visible}
+  .thead,.trow{min-width:0;width:auto}
+  .trow{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}
+  .trow .c{white-space:normal;overflow:visible;text-overflow:clip}
+  .trow .art{flex-basis:100%;font-size:15px;white-space:normal}
+  .trow .c.r{margin-left:auto}
+}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
