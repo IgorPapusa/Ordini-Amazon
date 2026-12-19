@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.41';
+  const VERSIONE = '1.0.42';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -571,7 +571,7 @@ ha-card{overflow-x:clip}
 ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
 
 /* v1.0.41 */
-.thead{font-size:14px;letter-spacing:.2px}
+.thead{font-size:16px;letter-spacing:.2px}
 .rhead{display:flex;align-items:center;gap:12px}
 .rhead .rtitle{flex:1;min-width:0}
 .rhead .dtile{width:50%;flex:none;margin:0}
