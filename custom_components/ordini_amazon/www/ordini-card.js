@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.38';
+  const VERSIONE = '1.0.39';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -521,6 +521,25 @@ ha-card.chiaro .clk span{color:#40566f}
 ha-card.chiaro .rbot .nrow textarea{background:#ffffff}
 ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
 
+.clk b{font-size:26px;line-height:1}
+.clk span{font-size:13px;margin-top:3px}
+.fv{width:auto!important;max-width:94vw;max-height:none;overflow:visible;padding:10px 12px 12px}
+.fvimg{display:block;max-width:90vw;max-height:calc(100vh - 90px);width:auto;height:auto;object-fit:contain;margin:6px auto 0;border-radius:10px}
+.calpop{width:300px!important;max-width:92vw;padding:12px 14px 14px;margin:auto}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.calh b{color:#e8f1fb}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}
+.calg div{font-size:13px;padding:7px 0;border-radius:9px;color:#cfe0f5;position:relative}
+.calg .wd{font-weight:800;font-size:11px;color:#93a9c4}
+.calg .today{background:#fb923c;color:#1b1206;font-weight:800}
+.calg .mk::after{content:'';position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#34d399}
+.nwrap{position:relative;flex:1;min-width:0;display:flex}
+.nwrap .nta{background:transparent!important}
+.nbg{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:34px;line-height:1;font-weight:900;letter-spacing:1px;color:rgba(147,169,196,.16);pointer-events:none;user-select:none}
+ha-card.chiaro .calh b,ha-card.chiaro .calg div{color:#24364f}
+ha-card.chiaro .calg .today{color:#1b1206}
+ha-card.chiaro .nbg{color:rgba(60,90,130,.14)}
+ha-card.chiaro .calg .wd{color:#40566f}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -636,6 +655,10 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
     }
 
     _click(e) {
+      if (e.target && e.target.classList && e.target.classList.contains('ov') && (this._fotoViewUrl || this._cal)) {
+        if (this._fotoViewUrl) this._fotoVediClose(); else { this._cal = null; this._render(); }
+        return;
+      }
       const t = e.target.closest && e.target.closest('[data-a]');
       if (this._s.fddOpen && !(t && (t.dataset.a === 'fdd' || t.dataset.a === 'filter'))) {
         this._s.fddOpen = false;
@@ -678,7 +701,9 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
       else if (a === 'foto-upload') this._fotoUpload(Number(v));
       else if (a === 'foto-view') this._fotoVedi(Number(v));
       else if (a === 'foto-view-close') this._fotoVediClose();
-      else if (a === 'cal-oggi') this._apriCalendario();
+      else if (a === 'cal-oggi') { const d = new Date(); this._cal = { y: d.getFullYear(), m: d.getMonth() }; this._render(); }
+      else if (a === 'cal-prev' || a === 'cal-next') { const k = a === 'cal-next' ? 1 : -1; const d = new Date(this._cal.y, this._cal.m + k, 1); this._cal = { y: d.getFullYear(), m: d.getMonth() }; this._render(); }
+      else if (a === 'cal-close') { this._cal = null; this._render(); }
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') {
         this._rec = Number(v);
@@ -830,6 +855,29 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
       return '<div class="clk"><b>' + this._clkTime() + '</b><span>' + this._clkDate() + '</span></div>' +
         '<button class="ico cal" data-a="cal-oggi" title="Calendario di oggi"><ha-icon icon="mdi:calendar-today"></ha-icon></button>';
     }
+    _calDialog() {
+      const { y, m } = this._cal;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const titolo = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+      const primo = (new Date(y, m, 1).getDay() + 6) % 7;
+      const giorni = new Date(y, m + 1, 0).getDate();
+      const mk = {};
+      (this._s.items || []).forEach(o => { const d = String(o.data || ''); if (d.startsWith(y + '-' + pad(m + 1) + '-')) mk[d] = (mk[d] || 0) + 1; });
+      let cells = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(w => '<div class="wd">' + w + '</div>').join('');
+      for (let i = 0; i < primo; i++) cells += '<div></div>';
+      for (let d = 1; d <= giorni; d++) {
+        const key = y + '-' + pad(m + 1) + '-' + pad(d);
+        const oggi = now.getFullYear() === y && now.getMonth() === m && now.getDate() === d;
+        cells += '<div class="' + (oggi ? 'today' : '') + (mk[key] ? ' mk' : '') + '"' + (mk[key] ? ' title="' + mk[key] + ' ordine/i"' : '') + '>' + d + '</div>';
+      }
+      return '<div class="ov"><div class="dlg calpop">' +
+        '<div class="calh"><button class="x" data-a="cal-prev">‹</button><b style="text-transform:capitalize">' + esc(titolo) + '</b><button class="x" data-a="cal-next">›</button></div>' +
+        '<div class="calg">' + cells + '</div>' +
+        '<div class="hint" style="margin-top:8px">Pallino verde: giorno con ordini registrati</div>' +
+        '</div></div>';
+    }
+
     _apriCalendario() {
       history.pushState(null, '', '/calendar');
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
@@ -1093,7 +1141,7 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
       );
       const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
-      const fotoHint = x.foto_file ? '<div class="hint" style="margin:0">Screenshot: ' + esc(x.foto_file) + '</div>' : '';
+      const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
       const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>' + fotoHint;
       const sc = scadenza(x, this._s.cfg);
@@ -1118,7 +1166,7 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         '<div class="rbot">' +
-          '<div class="notebox">' + linkBlock + '<div class="nrow"><textarea class="inp nta" data-k="note-edit" rows="1" placeholder="Note">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
+          '<div class="notebox">' + linkBlock + '<div class="nrow"><div class="nwrap"><textarea class="inp nta" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><span class="nbg">Note</span></div><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
@@ -1206,7 +1254,8 @@ ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
     }
 
     _dialog() {
-      if (this._fotoViewUrl) return '<div class="ov"><div class="dlg" style="max-width:760px"><div class="top"><span>Screenshot #' + this._fotoViewNr + '</span><button class="x" data-a="foto-view-close">✕</button></div><img src="' + this._fotoViewUrl + '" style="display:block;max-width:100%;margin-top:10px;border-radius:12px"></div></div>';
+      if (this._fotoViewUrl) return '<div class="ov"><div class="dlg fv"><div class="top"><span>Screenshot #' + this._fotoViewNr + '</span><button class="x" data-a="foto-view-close">✕</button></div><img class="fvimg" src="' + this._fotoViewUrl + '"></div></div>';
+      if (this._cal) return this._calDialog();
       if (this._set) return this._settingsDialog();
       if (this._profPop != null) return this._profDialog();
       if (this._statoPop != null) return this._statoDialog();
