@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.30';
+  const VERSIONE = '1.0.31';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -389,6 +389,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .pastez{border:1.5px dashed rgba(143,195,230,.4);border-radius:14px;padding:14px;text-align:center;color:#93a9c4;font-size:14px;font-weight:700;margin-top:6px;outline:none;cursor:text}
 .pastez small{font-weight:400;font-size:12px}
 .pastez:focus{border-color:#fb923c;color:#e8f1fb}
+.rbot .nrow textarea{height:44px;min-height:44px;max-height:44px}
+.rbot .nrow .nsave{height:auto;align-self:stretch;width:72px;font-size:11px;line-height:1.15;white-space:normal}
+.rbot .linkbox .fotobtn{background:#c4b5fd;color:#1e1b4b}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -529,6 +532,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         this._s.limit = 15; this._render();
       }
       else if (a === 'salva-link') this._salvaLink(Number(v));
+      else if (a === 'foto-upload') this._fotoUpload(Number(v));
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') {
         this._rec = Number(v);
@@ -671,6 +675,24 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
+    }
+
+    _fotoUpload(nr) {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const file = inp.files && inp.files[0]; if (!file) return;
+        const x = this._s.items.find(i => i.nr === nr); if (!x) return;
+        const dati = await this._readDataUrl(file); if (!dati) return;
+        this._busy = true;
+        try {
+          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr, dati });
+          await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { foto_file: (up && up.file) || x.foto_file || '' }));
+          await this._load();
+        } catch (e) { this._s.err = 'Caricamento screenshot non riuscito: ' + ((e && e.message) || e); this._render(); }
+        this._busy = false;
+      };
+      inp.click();
     }
 
     _onPaste(e) {
@@ -884,12 +906,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       );
       const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
-      let linkBlock = '';
-      if (x.stato === 'Recensione scritta' || editingLink) {
-        linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Modifica link' : 'Salva link') + '</button></div>';
-      } else if (hasLink) {
-        linkBlock = '<div class="linkbox"><a class="recbtn" href="' + esc(recUrl) + '" target="_blank" rel="noopener">Apri recensione ↗</a><button class="nsave" data-a="edit-link" data-v="' + esc(x.nr) + '">Modifica link</button></div>';
-      }
+      const fotoHint = x.foto_file ? '<div class="hint" style="margin:0">Screenshot: ' + esc(x.foto_file) + '</div>' : '';
+      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button></div>' + fotoHint;
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
