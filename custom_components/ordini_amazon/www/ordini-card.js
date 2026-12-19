@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.26';
+  const VERSIONE = '1.0.27';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -16,6 +16,7 @@
       return '<span class="tgrp">' + btn('Sì') + btn('No') + '</span>';
     }
     if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
+    if (k === 'Link recensione' && v) return '<a class="link" href="' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
     if (k === 'Stato' && STC[v]) return pill(STC[v], '#06202a');
     if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
     if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
@@ -51,7 +52,7 @@
 
   const PROFILI = ['Ivano83C', 'Mariana', 'Natalia', 'Zina'];
   const HCOL = { 'NR': '#fbbf24', 'Data': '#38bdf8', 'Profilo': '#e879f9', 'Articolo': '#e8f1fb', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'ASIN': '#2dd4bf', 'Tipo': '#a3e635', 'Prezzo': '#f87171', 'Rimborso': '#34d399', 'Pagato': '#fb923c', 'Stato': '#facc15', 'Agg.': '#c084fc', 'Avviso': '#fca5a5' };
-  const RCOL = { 'Data': '#38bdf8', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'Articolo': '#e8f1fb', 'ASIN': '#2dd4bf', 'Tipologia': '#fbbf24', 'Tasse PayPal coperte': '#a3e635', 'Stato': '#fb923c', 'Ultimo aggiornamento ordine': '#facc15', 'Canale': '#c084fc' };
+  const RCOL = { 'Data': '#38bdf8', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'Articolo': '#e8f1fb', 'ASIN': '#2dd4bf', 'Link recensione': '#2dd4bf', 'Tipologia': '#fbbf24', 'Tasse PayPal coperte': '#a3e635', 'Stato': '#fb923c', 'Ultimo aggiornamento ordine': '#facc15', 'Canale': '#c084fc' };
   const PROF_COL = { 'Ivano83C': '#eab308', 'Mariana': '#86efac', 'Natalia': '#d946ef', 'Zina': '#fca5a5' };
   const CANALI = ['@testiamazonitabot', '@crisbugia'];
   const CANALE_COL = { '@testiamazonitabot': '#38bdf8', '@crisbugia': '#f472b6' };
@@ -120,15 +121,16 @@ ha-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;bac
 button{font-family:inherit;cursor:pointer}
 .ico{border:0;background:rgba(255,255,255,.07);color:#cfe0f5;width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
 .add{border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;background:linear-gradient(135deg,#fb923c,#fbbf24);color:#1b1206;display:flex;align-items:center;gap:6px;--mdc-icon-size:18px;flex:none;white-space:nowrap}
-.search{width:100%;font:inherit;font-size:14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;outline:none;margin-bottom:10px}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;margin-bottom:10px}
+.search{width:100%;font:inherit;font-size:14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;outline:none;margin-bottom:0}
 .search:focus{border-color:#fb923c}
 .alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .alert{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fecaca}
 .alert.rimb{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45);color:#fde68a}
-.fdd{position:relative;margin-bottom:10px;z-index:50}
-.fbtn{width:100%;text-align:left;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;border-radius:14px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700}
-.fbtn .car{float:right;color:#93a9c4}
-.fmenu{position:relative;margin-top:6px;background:#0f2238;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}
+.fdd{position:relative;margin-bottom:0;z-index:50}
+.fbtn{width:100%;text-align:left;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;border-radius:14px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbtn .car{float:right;color:#93a9c4;margin-left:6px}
+.fmenu{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#0f2238;border:1px solid rgba(143,195,230,.25);border-radius:14px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto;z-index:60}
 .fopt{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#e8f1fb;padding:8px 8px;border-radius:10px;font:inherit;font-size:12px;font-weight:700;text-align:left;min-width:0;white-space:nowrap}
 .fopt i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);flex:none}
 .fopt.on{background:color-mix(in srgb,var(--c) 18%,transparent)}
@@ -158,7 +160,8 @@ button{font-family:inherit;cursor:pointer}
 .st.blink,.cd.blink{animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 .pz{font-size:12px;color:#cfe0f5;margin-top:4px}
-.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px;max-width:50%}
+@media (max-width:720px){.tot{max-width:100%}.srow{grid-template-columns:1fr}}
 .tot div{border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(148,190,230,.12);min-width:0}
 .tot small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#93a9c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tot b{font-size:15px;white-space:nowrap}
@@ -200,6 +203,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;color:#1b1206;background:#2a3a52;opacity:.55;cursor:pointer}
 .pill.on{opacity:1;box-shadow:0 0 0 2px #e8f1fb inset}
+.pill.ask{opacity:1;background:#f97316 !important;color:#fff !important;box-shadow:0 0 0 2px #fbbf24 inset;animation:askBlink 1s ease-in-out infinite}
 .pill.plain{background:#2a3a52;color:#cfe0f5}
 .pill.plain.on{background:#fb923c;color:#1b1206}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -236,15 +240,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .full-dlg .sum{flex:none;overflow:visible}
 .prog{margin-bottom:4px}
 .progn{display:inline-block;font-size:13px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:3px 10px}
-.recbtn{display:block;text-align:center;text-decoration:none;background:#2dd4bf;color:#06202a;font-weight:800;font-size:14px;border-radius:14px;padding:12px;margin:8px 0}
+.recbtn{display:block;text-align:center;text-decoration:none;background:#2dd4bf;color:#06202a;font-weight:800;font-size:14px;border-radius:14px;padding:10px 12px;margin:0}
 .full-dlg .dbtn{margin-top:8px}
 .rplats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.thead,.trow{display:grid;grid-template-columns:56px 76px 72px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) minmax(70px,.9fr) minmax(64px,.8fr) minmax(64px,.8fr) minmax(64px,.8fr) minmax(90px,1fr) 84px minmax(120px,1.5fr) 92px;align-items:center;gap:0;min-width:1300px;width:100%}
-.thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
-.thead .r,.trow .r{text-align:right;justify-self:end}
+.thead,.trow{display:grid;grid-template-columns:52px 76px 86px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) 106px 76px 82px 74px 148px 82px minmax(130px,1.4fr) 108px;align-items:center;gap:0;min-width:1420px;width:100%}
+.thead{padding:6px 12px 6px 6px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
+.thead .r,.trow .r{text-align:right;justify-self:stretch}
 .thead span,.trow .c{padding:0 8px;min-width:0}
 .thead span+span,.trow .c+.c{border-left:1px solid rgba(148,190,230,.18)}
 .lrow{display:flex;gap:8px;margin:8px 0;align-items:center}
@@ -263,10 +267,11 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnrow .dnext,.dbtn button{height:40px;font-size:14px;margin-bottom:6px}
 .dbtn{margin-bottom:6px}
 .rbot{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:10px}
-.rbot .notebox{margin:0;gap:2px}
+.rbot .notebox{margin:0;gap:6px}
 .nlbl{color:#fbbf24;margin:0}
-.linkbox{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
-.linkbox .btn{width:100%;height:44px;margin:0}
+.linkbox{display:flex;gap:8px;align-items:stretch;margin-bottom:4px}
+.linkbox .inp,.linkbox .recbtn{flex:1;min-width:0;font-size:14px;padding:10px 12px}
+.linkbox .nsave{flex:none;width:60px;height:auto;align-self:stretch;border:0;border-radius:12px;background:#6ed3a0;color:#0f1b2e;font-weight:800;font-size:11px;line-height:1.15;padding:4px;cursor:pointer}
 .nrow{display:flex;gap:8px;align-items:stretch}
 .nrow textarea{flex:1;min-width:0}
 .rbot .nrow textarea{height:auto;min-height:58px}
@@ -331,7 +336,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .vred{color:#f87171;font-weight:800}
 .vblue{color:#60a5fa;font-weight:800;font-size:15px}
 .vpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800}
-.vred{color:#f87171;font-weight:800}
 .vgreen{color:#34d399;font-weight:800}
 .vorange{color:#fb923c;font-weight:800}
 .asinl{text-decoration:none;font-weight:700}
@@ -347,17 +351,17 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .trow .asinl{color:#60a5fa;text-decoration:none;font-weight:600}
 .trow .asinl:hover{text-decoration:underline}
 @media (max-width:720px){.thead{display:none}.tbl{overflow-x:visible}.trow{min-width:0;display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}.trow .c{white-space:normal;overflow:visible;text-overflow:clip}.trow .art{flex-basis:100%;font-size:15px;white-space:normal}.trow .ven{flex:1 1 auto}.trow .c.r{margin-left:auto}}
-.trow{padding:6px 12px 6px 16px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
+.trow{padding:6px 12px 6px 6px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
 .trow:hover{background:rgba(255,255,255,.07)}
 .trow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trow .nr{font-weight:800;color:#fbbf24;justify-self:center;margin:0 auto}
+.trow .nr{font-weight:800;color:#fbbf24;justify-self:start;text-align:left;padding-left:4px;margin:0}
 .trow .art{font-weight:700;color:#f3f9ff}
 .trow .ven{font-weight:700;color:#f472b6}
 .trow .ord,.trow .asin{color:#60a5fa;font-weight:600}
 .trow .pz{font-weight:800;color:#f87171}
 .trow .rb{color:#34d399}
 .trow .agg,.trow .avv{color:#93a9c4;font-size:12px}
-.trow .tpill{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;color:#06202a}
+.trow .tpill{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;color:#06202a;display:inline-block;text-align:center}
 .trow .pbadge{font-size:11px;font-weight:800;color:#1b1206;padding:3px 9px;border-radius:999px}
 .trow .st{font-size:11px;padding:3px 9px}
 .trow .avv .cd{font-size:11px;padding:2px 8px}
@@ -371,7 +375,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._r = this.attachShadow({ mode: 'open' });
       let _f = []; try { _f = JSON.parse(localStorage.getItem('ordini_amazon_filtri') || '[]') || []; } catch (e) { _f = []; }
       this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
-      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._advOk = null; this._linkEdit = null; this._profPop = null;
+      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._statoAsk = null; this._advOk = null; this._linkEdit = null; this._profPop = null;
       this._r.addEventListener('click', e => this._click(e));
       if (!this._popBound) {
         this._popBound = true;
@@ -432,9 +436,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const p = toNum(pz.value), r = toNum(rb.value);
       if (p != null && r != null) cs.value = String(r2(p - r)).replace('.', ',');
     }
-    // rimborso = prezzo * percentuale della tipologia; se c'è il costo a carico non sovrascrivo
-    // Percentuale (Review 100%...60%): rimborso = prezzo x %, costo = prezzo - rimborso (100% -> costo 0).
-    // Tipologie libere (Acquisto, Rating, Review x%): basta riempire costo o rimborso, l'altro si calcola.
     _syncRimb(src) {
       const pz = this._r.querySelector('[data-k="prezzo"]');
       const cs = this._r.querySelector('[data-k="costo"]');
@@ -539,9 +540,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         }
       }
       else if (a === 'adv-no') { this._advOk = null; this._render(); }
-      else if (a === 'stato-pop') { this._statoPop = Number(v); this._render(); }
-      else if (a === 'stato-close') { this._statoPop = null; this._render(); }
-      else if (a === 'stato-set') this._setStato(this._statoPop, v);
+      else if (a === 'stato-pop') { this._statoPop = Number(v); this._statoAsk = null; this._render(); }
+      else if (a === 'stato-close') { clearTimeout(this._statoT); this._statoPop = null; this._statoAsk = null; this._render(); }
+      else if (a === 'stato-set') {
+        clearTimeout(this._statoT);
+        if (this._statoAsk === v) { this._statoAsk = null; this._setStato(this._statoPop, v); }
+        else {
+          this._statoAsk = v; this._render();
+          this._statoT = setTimeout(() => { this._statoAsk = null; this._render(); }, 5000);
+        }
+      }
       else if (a === 'edit-link') { this._linkEdit = Number(v); this._render(); }
       else if (a === 'salva-note') this._salvaNote(Number(v));
       else if (a === 'edit') {
@@ -593,8 +601,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     async _setStato(nr, stato) {
       const x = this._s.items.find(i => i.nr === nr); if (!x || this._busy) return;
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { stato, ultima: oggiYmd() })); this._statoPop = null; await this._load(); }
-      catch (e) { this._s.err = 'Aggiornamento non riuscito: ' + ((e && e.message) || e); this._statoPop = null; this._render(); }
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { stato, ultima: oggiYmd() })); this._statoPop = null; this._statoAsk = null; await this._load(); }
+      catch (e) { this._s.err = 'Aggiornamento non riuscito: ' + ((e && e.message) || e); this._statoPop = null; this._statoAsk = null; this._render(); }
       this._busy = false;
     }
 
@@ -609,9 +617,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 
     _statoDialog() {
       const x = this._s.items.find(i => i.nr === this._statoPop); if (!x) return '';
-      const btns = [...STATI_ORD, ...STATI_EXTRA].map(st => '<button class="pill' + (x.stato === st ? ' on' : '') + '" style="background:' + STC[st] + '" data-a="stato-set" data-v="' + esc(st) + '">' + esc(st) + '</button>').join('');
+      const btns = [...STATI_ORD, ...STATI_EXTRA].map(st => {
+        const ask = this._statoAsk === st;
+        return '<button class="pill' + (x.stato === st ? ' on' : '') + (ask ? ' ask' : '') + '" style="background:' + STC[st] + '" data-a="stato-set" data-v="' + esc(st) + '">' + (ask ? 'Confermi?' : esc(st)) + '</button>';
+      }).join('');
       return '<div class="ov"><div class="dlg"><div class="top"><span>Modifica stato #' + esc(x.nr) + '</span><button class="x" data-a="stato-close">✕</button></div>' +
-        '<div class="q" style="font-size:15px;margin:8px 0">Scegli il nuovo stato</div><div class="pills">' + btns + '</div></div></div>';
+        '<div class="q" style="font-size:15px;margin:8px 0">' + (this._statoAsk ? 'Confermi di modificare stato in ' + esc(this._statoAsk) + '?' : 'Scegli il nuovo stato') + '</div><div class="pills">' + btns + '</div></div></div>';
     }
 
     async _setCampo(nr, patch) {
@@ -676,7 +687,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const idx = SEQ.indexOf(x.stato);
       if (idx < 0 || idx >= SEQ.length - 1) return;
       const next = SEQ[idx + 1];
-      // Da recensire -> Attesa Rimborso: popup Carica foto (link recensione + foto facoltativa)
       if (x.stato === 'Da recensire' && next === 'Attesa Rimborso') { this._foto = nr; this._render(); return; }
       const d = Object.assign({}, x, { stato: next, ultima: oggiYmd() });
       this._busy = true;
@@ -686,11 +696,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     }
 
     _closeAll() {
-      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null;
+      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._statoPop = null; this._statoAsk = null;
       this._render();
     }
 
-    // legge i valori del passo corrente dal DOM
     _keepStep() {
       if (!this._w) return;
       const st = STEPS[this._w.i]; if (!st) return;
@@ -702,7 +711,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         this._w.v.costo = (this._r.querySelector('[data-k="costo"]') || {}).value || '';
         const rimbDom = (this._r.querySelector('[data-k="rimborso"]') || {}).value || '';
         const pct = this._pct(this._w.v.tipo);
-        const p = toNum((this._r.querySelector('[data-k="prezzo"]') || {}).value);
         const cc = calcRimb((this._r.querySelector('[data-k="prezzo"]') || {}).value, this._w.v.costo, pct);
         if (rimbDom.trim() !== '') this._w.v.rimborso = rimbDom;
         else if (cc != null) this._w.v.rimborso = cc;
@@ -815,18 +823,24 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const plat = (k, lab, ico) => '<div class="rplat">' + ico + '<span>' + lab + '</span><button class="pbtn" data-a="prof-pop" data-v="' + esc(x.nr) + '|' + k + '" style="background:' + (PROF_COL[x[k]] || '#93a9c4') + '">' + esc(x[k] || '–') + '</button></div>';
       const pz = toNum(x.prezzo), cs = costoOf(x);
       const daRimb = x.stato === 'Rimborsato' ? 0 : toNum(x.rimborso);
-      const rows = [
+      const recUrl = x.link_recensione || x.recensione || '';
+      const hasLink = !!recUrl;
+      const rowList = [
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
-        ['ASIN', x.asin], ['Tipologia', x.tipo], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato],
-        ['Ultimo aggiornamento ordine', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale],
-      ].map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
-      const hasLink = !!(x.link_recensione || x.recensione);
+        ['ASIN', x.asin],
+      ];
+      if (hasLink) rowList.push(['Link recensione', recUrl]);
+      rowList.push(
+        ['Tipologia', x.tipo], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato],
+        ['Ultimo aggiornamento ordine', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale]
+      );
+      const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
       let linkBlock = '';
       if (x.stato === 'Recensione scritta' || editingLink) {
-        linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(x.link_recensione || x.recensione || '') + '" placeholder="Incolla il link della recensione"><button class="btn p" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Modifica link recensione' : 'Salva link') + '</button></div>';
+        linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Modifica link' : 'Salva link') + '</button></div>';
       } else if (hasLink) {
-        linkBlock = '<div class="linkbox"><a class="recbtn" href="' + esc(x.link_recensione || x.recensione) + '" target="_blank" rel="noopener">Apri recensione ↗</a><button class="btn g" data-a="edit-link" data-v="' + esc(x.nr) + '">Modifica link recensione</button></div>';
+        linkBlock = '<div class="linkbox"><a class="recbtn" href="' + esc(recUrl) + '" target="_blank" rel="noopener">Apri recensione ↗</a><button class="nsave" data-a="edit-link" data-v="' + esc(x.nr) + '">Modifica link</button></div>';
       }
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
@@ -841,8 +855,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const flashDel = this._delFlash === x.nr;
       const delBtn = '<button class="d' + (flashDel ? ' warn' : '') + (askDel ? ' ask' : '') + '" data-a="delete" data-v="' + esc(x.nr) + '">' + (askDel ? 'Confermi eliminazione?' : 'Elimina ordine') + '</button>';
       const modOrd = '<button class="dnext dnedit" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>';
-      const confirmBox = '';
-      const footer = confirmBox;
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x rx" data-a="rec-close">✕</button></div>' +
         '<div class="dcard" style="--c:' + col + '"><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
@@ -856,7 +868,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
-        footer +
       '</div></div>';
     }
 
@@ -969,15 +980,31 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       return '<div class="ov"><div class="dlg">' + inner + '</div></div>';
     }
 
+    _filteredList() {
+      const s = this._s;
+      const q = (s.q || '').trim().toLowerCase();
+      const byQ = x => !q || [x.articolo, x.venditore, x.ordine, x.asin, x.amazon, x.nr].some(v => String(v == null ? '' : v).toLowerCase().includes(q));
+      return s.items.filter(x => (q ? true : (s.filters.length === 0 || s.filters.includes(x.stato))) && byQ(x));
+    }
+
+    _totHtml(list) {
+      if (!list.length) return '';
+      const sum = k => list.reduce((a, x) => a + (toNum(x[k]) || 0), 0);
+      const daRimb = list.filter(x => x.stato !== 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
+      const pagato = r2(sum('prezzo') - daRimb);
+      return '<div class="tot"><div><small>Prezzo</small><b style="color:#f87171">' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>Pagato</small><b style="color:#fb923c">' + fEur(pagato) + '</b></div></div>';
+    }
+
     _renderList() {
       const root = this._r.querySelector('.list'); if (!root) return;
       root.innerHTML = this._listHtml();
+      const totBox = this._r.querySelector('.tot-wrap');
+      if (totBox) totBox.innerHTML = this._totHtml(this._filteredList());
     }
+
     _listHtml() {
       const s = this._s; if (!s.ready) return '';
-      const q = (s.q || '').trim().toLowerCase();
-      const byQ = x => !q || [x.articolo, x.venditore, x.ordine, x.asin, x.amazon, x.nr].some(v => String(v == null ? '' : v).toLowerCase().includes(q));
-      const list = s.items.filter(x => (q ? true : (s.filters.length === 0 || s.filters.includes(x.stato))) && byQ(x));
+      const list = this._filteredList();
       const SF = { nr: 'nr', data: 'data', profilo: 'amazon', articolo: 'articolo', venditore: 'venditore', ordine: 'ordine', asin: 'asin', tipo: 'tipo', prezzo: 'prezzo', rimborso: 'rimborso', stato: 'stato', agg: 'ultima' };
       const NUM = { nr: 1, prezzo: 1, rimborso: 1 };
       if (s.sort && SF[s.sort.k]) {
@@ -1041,18 +1068,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
             ? '<div class="alert rimb">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': attesa rimborso scaduta (' + sc.giorni + ' giorni lavorativi). Sollecita.</div>'
             : '<div class="alert">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': da recensire, sono passati ' + sc.giorni + ' giorni.</div>';
         }).join('') + '</div>' : '';
-        const list = s.items.filter(x => (s.filters.length === 0 || s.filters.includes(x.stato)));
-        let totHtml = '';
-        if (list.length) {
-          const sum = k => list.reduce((a, x) => a + (toNum(x[k]) || 0), 0);
-          const daRimb = list.filter(x => x.stato !== 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
-          const pagato = r2(sum('prezzo') - daRimb);
-          totHtml = '<div class="tot"><div><small>Prezzo</small><b style="color:#f87171">' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>Pagato</small><b style="color:#fb923c">' + fEur(pagato) + '</b></div></div>';
-        }
+        const list = this._filteredList();
+        const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
         body = alertHtml + totHtml +
-          '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
-          '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
-          (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
+          '<div class="srow">' +
+            '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
+            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
+            (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
+          '</div>' +
           '<div class="list"></div>';
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
