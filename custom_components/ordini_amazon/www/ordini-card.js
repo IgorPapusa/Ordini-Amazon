@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.19';
+  const VERSIONE = '1.0.20';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -269,7 +269,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rrow3 .g{background:#1e293b;color:#cbd5e1}
 .rrow3 .d.warn{animation:warnBlink .5s ease-in-out 6;border-color:#fbbf24}
 @keyframes warnBlink{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.9)}}
-.rrow3 .d.ask{background:rgba(248,113,113,.35);color:#fff}
+.rrow3 .d.ask{background:rgba(248,113,113,.35);color:#fff;animation:askBlink 1s ease-in-out infinite}
+@keyframes askBlink{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}50%{box-shadow:0 0 0 3px rgba(248,113,113,.9)}}
 @media (max-width:720px){
   .dlg{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box;overflow-x:hidden}
   .dlg input,.dlg select,.dlg textarea,.dlg .grid2>*{min-width:0;max-width:100%;box-sizing:border-box}
@@ -464,7 +465,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
       else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
-      else if (a === 'advance') { if (this._advOk === Number(v)) { this._advOk = null; this._advance(Number(v)); } else { this._advOk = Number(v); this._render(); } }
+      else if (a === 'advance') {
+        clearTimeout(this._advT);
+        if (this._advOk === Number(v)) { this._advOk = null; this._advance(Number(v)); }
+        else {
+          this._advOk = Number(v); this._render();
+          this._advT = setTimeout(() => { this._advOk = null; this._render(); }, 5000);
+        }
+      }
       else if (a === 'prof-pop') { const [nr, k] = v.split('|'); this._profPop = { nr: Number(nr), k }; this._render(); }
       else if (a === 'prof-close') { this._profPop = null; this._render(); }
       else if (a === 'prof-set') this._setCampo(this._profPop.nr, { [this._profPop.k]: v });
@@ -504,7 +512,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         else {
           clearTimeout(this._delT);
           this._confirmDel = nr; this._delFlash = null; this._render();
-          this._delT = setTimeout(() => { this._confirmDel = null; this._delFlash = nr; this._render(); }, 5000);
+          this._delT = setTimeout(() => {
+            this._confirmDel = null; this._delFlash = nr; this._render();
+            setTimeout(() => { this._delFlash = null; }, 3500);
+          }, 5000);
         }
       }
       else if (a === 'del-no') { clearTimeout(this._delT); this._confirmDel = null; this._render(); }
@@ -758,7 +769,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const rows = [
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
         ['ASIN', x.asin], ['Tipologia', x.tipo], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato],
-        ['Ultima data', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale],
+        ['Ultimo aggiornamento ordine', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale],
       ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const hasLink = !!(x.link_recensione || x.recensione);
       const editingLink = this._linkEdit === x.nr;
@@ -773,7 +784,6 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const idx = SEQ.indexOf(x.stato);
       const next = idx >= 0 && idx < SEQ.length - 1 ? SEQ[idx + 1] : null;
       const advBtn = next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
-      const advNo = this._advOk === x.nr ? '<button class="dnext dnno" data-a="adv-no">Annulla</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
       const askDel = this._confirmDel === x.nr;
       const flashDel = this._delFlash === x.nr;
@@ -792,7 +802,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         linkBlock +
         '<div class="rbot">' +
           '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
-          '<div class="rcol">' + advBtn + advNo + '<div class="rrow">' + modBtn + modOrd + '</div>' +
+          '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button>' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
         footer +
