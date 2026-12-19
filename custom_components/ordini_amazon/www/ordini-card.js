@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.33';
+  const VERSIONE = '1.0.34';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -421,6 +421,24 @@ ha-card.chiaro .tog button{background:#fff;color:#24364f;border-color:rgba(60,90
 ha-card.chiaro .more{border-color:rgba(60,90,130,.3)}
 ha-card.chiaro .pastez{background:rgba(255,255,255,.6);border-color:rgba(60,90,130,.35)}
 ha-card.chiaro .msg{color:#7f1d1d}
+/* v1.0.34 — riepilogo tutto a schermo, card in 50%, pulsanti foto più visibili */
+.full-dlg{padding:10px 12px 8px;overflow:hidden}
+.full-dlg .top{margin-bottom:2px}
+.full-dlg .dcard{padding:8px 12px;margin-bottom:6px}
+.full-dlg .dcard .q{font-size:17px;margin:2px 0}
+.full-dlg .dcard .cd{margin-left:8px;vertical-align:middle}
+.full-dlg .dtile{width:50%;margin:0 0 6px;grid-template-columns:repeat(3,1fr);justify-self:start}
+.full-dlg .dtile div{padding:5px 8px}
+.full-dlg .dtile b{font-size:14px}
+.full-dlg .rplats{margin:2px 0 4px}
+.full-dlg .sum div{padding:4px 8px;font-size:13px}
+.full-dlg .sum b{font-size:13px}
+.full-dlg .alert{padding:6px 10px;margin:0 0 6px;font-size:12px}
+.full-dlg .rbot{margin-top:4px}
+.full-dlg .dnext{height:38px;font-size:14px;margin-bottom:6px}
+.full-dlg .rrow3 button,.full-dlg .rfoot button,.full-dlg .rcol .dnext{height:40px}
+.rbot .linkbox .inp{height:36px}
+.rbot .linkbox .nsave{height:30px;width:auto;min-width:78px;padding:0 10px;font-size:12px;line-height:30px;white-space:nowrap;align-self:center;border-radius:10px}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -983,7 +1001,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x rx" data-a="rec-close">✕</button></div>' +
         '<div class="dcard" style="--c:' + col + '"><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
-          '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div><div class="dcd">' + this._cd(x) + '</div></div>' +
+          '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span> ' + this._cd(x) + '</div></div>' +
         warn +
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(pz) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>PAGATO</small><b style="color:#fb923c">' + fEur(cs) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
