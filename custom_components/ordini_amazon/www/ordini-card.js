@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.20';
+  const VERSIONE = '1.0.21';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -16,6 +16,7 @@
       return '<span class="tgrp">' + btn('Sì') + btn('No') + '</span>';
     }
     if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
+    if (k === 'Stato' && STC[v]) return pill(STC[v], '#06202a');
     if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
     if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
     if (k === 'Pagato') return '<span class="vred">' + t + '</span>';
@@ -245,7 +246,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .thead span+span,.trow .c+.c{border-left:1px solid rgba(148,190,230,.18)}
 .lrow{display:flex;gap:8px;margin:8px 0;align-items:center}
 .lrow .inp{flex:1;min-width:0}
-.rplats{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;margin:8px 0 10px}
+.rplats{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-evenly;align-items:center;margin:8px 0 10px}
 .rplat{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#cfe0f5}
 .rplat svg{width:26px;height:26px;flex:none}
 .dnrow{display:flex;gap:8px;margin-bottom:10px}
@@ -267,14 +268,14 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rrow3 .p{background:#6ed3a0;color:#0f1b2e}
 .rrow3 .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
 .rrow3 .g{background:#1e293b;color:#cbd5e1}
-.rrow3 .d.warn{animation:warnBlink .5s ease-in-out 6;border-color:#fbbf24}
+
 @keyframes warnBlink{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 0 3px rgba(251,191,36,.9)}}
 .rrow3 .d.ask{background:rgba(248,113,113,.35);color:#fff;animation:askBlink 1s ease-in-out infinite}
 @keyframes askBlink{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}50%{box-shadow:0 0 0 3px rgba(248,113,113,.9)}}
 @media (max-width:720px){
   .dlg{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box;overflow-x:hidden}
   .dlg input,.dlg select,.dlg textarea,.dlg .grid2>*{min-width:0;max-width:100%;box-sizing:border-box}
-  .rplats{flex-wrap:nowrap!important;justify-content:space-between;gap:4px}
+  .rplats{flex-wrap:nowrap!important;justify-content:space-evenly;gap:4px 14px}
   .rplat{font-size:10px;gap:3px;min-width:0}
   .rplat svg{width:20px;height:20px}
   .pbtn{font-size:10px;padding:2px 6px}
@@ -291,6 +292,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .full-dlg .dcard{margin-bottom:8px}
 .rcol{display:flex;flex-direction:column;gap:8px}
 .rcol .dnext{margin:0;height:40px;font-size:13px}
+.rcol .dnext.ask{animation:askBlink 1s ease-in-out infinite;background:#6ed3a0}
 .rfoot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
 .rfoot button{height:46px;border-radius:14px;border:0;font-weight:800;font-size:14px}
 .rfoot .p{background:#6ed3a0;color:#0f1b2e}
@@ -330,7 +332,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .trow{padding:6px 12px 6px 16px;margin:0 0 6px;border-radius:12px;background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(148,190,230,.12);border-left:4px solid var(--c);cursor:pointer;font-size:13px;color:#e6f0fb}
 .trow:hover{background:rgba(255,255,255,.07)}
 .trow .c{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trow .nr{font-weight:800;color:#fbbf24}
+.trow .nr{font-weight:800;color:#fbbf24;justify-self:center;margin:0 auto}
 .trow .art{font-weight:700;color:#f3f9ff}
 .trow .ven{font-weight:700;color:#f472b6}
 .trow .ord,.trow .asin{color:#60a5fa;font-weight:600}
@@ -394,8 +396,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         const m = maskOrdine(t.value);
         if (m !== t.value) t.value = m;
       }
-      if (t.dataset && t.dataset.k === 'costo') this._syncRimb();
-      if (t.dataset && t.dataset.k === 'prezzo') this._syncRimb();
+      if (t.dataset && t.dataset.k === 'costo') this._syncRimb('costo');
+      if (t.dataset && t.dataset.k === 'prezzo') this._syncRimb('prezzo');
       if (t.dataset && t.dataset.k === 'rimborso') this._syncCosto();
     }
     _syncCosto() {
@@ -407,15 +409,27 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       if (p != null && r != null) cs.value = String(r2(p - r)).replace('.', ',');
     }
     // rimborso = prezzo * percentuale della tipologia; se c'è il costo a carico non sovrascrivo
-    _syncRimb() {
+    // Percentuale (Review 100%...60%): rimborso = prezzo x %, costo = prezzo - rimborso (100% -> costo 0).
+    // Tipologie libere (Acquisto, Rating, Review x%): basta riempire costo o rimborso, l'altro si calcola.
+    _syncRimb(src) {
       const pz = this._r.querySelector('[data-k="prezzo"]');
       const cs = this._r.querySelector('[data-k="costo"]');
       const rb = this._r.querySelector('[data-k="rimborso"]');
-      if (!pz || !rb) return;
-      if (cs && cs.value.trim() !== '') { const r = calcRimb(pz.value, cs.value, null); if (r != null) rb.value = r; return; }
-      const pct = this._pct(this._w.v.tipo);
+      if (!pz || !rb || !cs) return;
       const p = toNum(pz.value);
-      if (p != null && pct != null) rb.value = String(r2(p * pct / 100)).replace('.', ',');
+      if (p == null) return;
+      const c = toNum(cs.value);
+      if (src === 'costo' && c != null) { rb.value = String(r2(p - c)).replace('.', ','); return; }
+      const pct = this._pct(this._w.v.tipo);
+      if (pct != null) {
+        const r = r2(p * pct / 100);
+        rb.value = String(r).replace('.', ',');
+        cs.value = String(r2(p - r)).replace('.', ',');
+        return;
+      }
+      if (c != null) { rb.value = String(r2(p - c)).replace('.', ','); return; }
+      const r = toNum(rb.value);
+      if (r != null) cs.value = String(r2(p - r)).replace('.', ',');
     }
     _pct(tipo) { const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(tipo || ''); return m ? toNum(m[1]) : null; }
 
@@ -448,7 +462,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         if (k === 'canale') this._w.canaleOpen = false;
         if (k === 'tipo') {
           const pct = this._pct(val);
-          const cc = calcRimb(this._w.v.prezzo, this._w.v.costo, pct); if (cc != null) this._w.v.rimborso = cc;
+          const p = toNum(this._w.v.prezzo);
+          if (pct != null && p != null) {
+            const r = r2(p * pct / 100);
+            this._w.v.rimborso = String(r).replace('.', ',');
+            this._w.v.costo = String(r2(p - r)).replace('.', ',');
+          }
         }
         this._render();
       }
@@ -512,10 +531,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         else {
           clearTimeout(this._delT);
           this._confirmDel = nr; this._delFlash = null; this._render();
-          this._delT = setTimeout(() => {
-            this._confirmDel = null; this._delFlash = nr; this._render();
-            setTimeout(() => { this._delFlash = null; }, 3500);
-          }, 5000);
+          this._delT = setTimeout(() => { this._confirmDel = null; this._delFlash = null; this._render(); }, 5000);
         }
       }
       else if (a === 'del-no') { clearTimeout(this._delT); this._confirmDel = null; this._render(); }
@@ -706,7 +722,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     _build() {
       const v = this._w.v;
       const prezzo = toNum(v.prezzo), rimb = toNum(v.rimborso), costo = toNum(v.costo);
-      const costoF = costo != null ? costo : (!tipoSenzaPct(v.tipo) && prezzo != null && rimb != null ? r2(prezzo - rimb) : null);
+      const costoF = costo != null ? costo : (prezzo != null && rimb != null ? r2(prezzo - rimb) : null);
       const nr = (this._w && this._w.edit) || (this._s.items.reduce((m, x) => Math.max(m, x.nr || 0), 0) + 1);
       const ag = toNum(v.avvisoGg);
       return {
@@ -783,7 +799,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
       const next = idx >= 0 && idx < SEQ.length - 1 ? SEQ[idx + 1] : null;
-      const advBtn = next ? '<button class="dnext" data-a="advance" data-v="' + esc(x.nr) + '">' + (this._advOk === x.nr ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
+      const advAsk = this._advOk === x.nr;
+      const advBtn = next ? '<button class="dnext' + (advAsk ? ' ask' : '') + '" data-a="advance" data-v="' + esc(x.nr) + '">' + (advAsk ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
       const askDel = this._confirmDel === x.nr;
       const flashDel = this._delFlash === x.nr;
@@ -853,9 +870,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         return '<div class="pills">' + pc + '</div><div class="lbl">Altre</div><div class="pills">' + al + '</div>';
       }
       if (st.k === 'prezzo') {
-        const costo = tipoSenzaPct(v.tipo)
-          ? '<div><label>Costo a carico mio (€)</label><input class="inp" data-k="costo" inputmode="decimal" type="text" value="' + esc(v.costo || '') + '"></div>'
-          : '';
+        const costo = '<div><label>Costo a carico mio (€)</label><input class="inp" data-k="costo" inputmode="decimal" type="text" value="' + esc(v.costo || '') + '"></div>';
         return '<div class="pair"><div><label>Prezzo intero (€)</label><input class="inp" data-k="prezzo" inputmode="decimal" type="text" value="' + esc(v.prezzo || '') + '"></div>' + costo + '</div>' +
                '<div class="lbl">Rimborso (€' + (tipoSenzaPct(v.tipo) ? '' : ', calcolato dalla %') + ')</div><input class="inp" data-k="rimborso" inputmode="decimal" type="text" value="' + esc(v.rimborso || '') + '">' +
                '<div class="lbl">Tasse PayPal coperte</div><div class="tog">' +
@@ -994,9 +1009,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         let totHtml = '';
         if (list.length) {
           const sum = k => list.reduce((a, x) => a + (toNum(x[k]) || 0), 0);
-          const rimbOk = list.filter(x => x.stato === 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
           const daRimb = list.filter(x => x.stato !== 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
-          totHtml = '<div class="tot"><div><small>Prezzo</small><b style="color:#f87171">' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>Pagato</small><b style="color:#fb923c">' + fEur(rimbOk) + '</b></div></div>';
+          const pagato = r2(sum('prezzo') - daRimb);
+          totHtml = '<div class="tot"><div><small>Prezzo</small><b style="color:#f87171">' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>Pagato</small><b style="color:#fb923c">' + fEur(pagato) + '</b></div></div>';
         }
         body = alertHtml + totHtml +
           '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
