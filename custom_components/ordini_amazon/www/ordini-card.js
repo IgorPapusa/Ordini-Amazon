@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.39';
+  const VERSIONE = '1.0.40';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -540,6 +540,36 @@ ha-card.chiaro .calh b,ha-card.chiaro .calg div{color:#24364f}
 ha-card.chiaro .calg .today{color:#1b1206}
 ha-card.chiaro .nbg{color:rgba(60,90,130,.14)}
 ha-card.chiaro .calg .wd{color:#40566f}
+/* v1.0.40 */
+ha-card{overflow-x:clip}
+.dlg,.ov{overscroll-behavior:contain}
+.thead{font-size:20px;letter-spacing:.2px}
+@media (min-width:721px){
+  .thead span:first-child,.trow .nr{padding-left:8px}
+  .calpop{width:440px!important;padding:18px 20px 20px}
+  .calh{font-size:19px}
+  .calh .x{width:40px;height:40px}
+  .calg{gap:6px;margin-top:14px}
+  .calg div{font-size:16px;padding:12px 0}
+  .calg .wd{font-size:13px}
+}
+@media (max-width:720px){
+  .clk{display:none}
+  .calpop{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;padding:14px}
+  .calg div{font-size:16px;padding:12px 0}
+  .calg{gap:6px}
+}
+.fbtn{white-space:normal;overflow:visible;text-overflow:clip;height:auto;min-height:46px;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fbtn .car{flex:none}
+.toprow .srow .fdd{height:auto}
+.rbot{align-items:stretch}
+.rbot .notebox{display:flex;flex-direction:column;height:100%;margin:0}
+.rbot .nrow{flex:1;display:flex;align-items:stretch;min-height:0}
+.rbot .nwrap{flex:1;min-height:0}
+.rbot .nwrap .nta{height:100%!important;min-height:100%!important;max-height:none!important}
+.rbot .nrow .nsave{align-self:stretch;height:auto}
+ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
+
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -1143,7 +1173,7 @@ ha-card.chiaro .calg .wd{color:#40566f}
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>' + fotoHint;
+      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);

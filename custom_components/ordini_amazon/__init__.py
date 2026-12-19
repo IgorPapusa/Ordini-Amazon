@@ -23,7 +23,7 @@ import json
 import logging
 import os
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from aiohttp import web
@@ -31,6 +31,7 @@ from aiohttp import web
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -188,6 +189,12 @@ class OrdiniSalvaView(HomeAssistantView):
         _, path = _paths(hass)
         async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
             data = await hass.async_add_executor_job(_read, path)
+            prec = next((o for o in data.get("ordini", []) if o.get("nr") == ordine["nr"]), None)
+            if prec is None or prec.get("stato") != ordine.get("stato") or not ordine.get("stato_ts"):
+                if prec is None or prec.get("stato") != ordine.get("stato"):
+                    ordine["stato_ts"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                elif prec.get("stato_ts"):
+                    ordine["stato_ts"] = prec["stato_ts"]
             lista = [o for o in data.get("ordini", []) if o.get("nr") != ordine["nr"]]
             lista.append(ordine)
             lista.sort(key=lambda x: x.get("nr") or 0)
@@ -212,6 +219,9 @@ class OrdiniEliminaView(HomeAssistantView):
         _, path = _paths(hass)
         async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
             data = await hass.async_add_executor_job(_read, path)
+            for o in data.get("ordini", []):
+                if o.get("nr") == nr and o.get("foto_file"):
+                    await hass.async_add_executor_job(_rimuovi_foto, hass, o["foto_file"])
             lista = [o for o in data.get("ordini", []) if o.get("nr") != nr]
             data = {"ordini": lista, "aggiornato": datetime.now().isoformat(timespec="seconds")}
             await hass.async_add_executor_job(_write, path, data)
@@ -373,6 +383,52 @@ def _cartella_foto(hass: HomeAssistant) -> Path:
     return radice / DATA_DIR
 
 
+def _rimuovi_foto(hass: HomeAssistant, nome: str) -> None:
+    if not nome:
+        return
+    file = _cartella_foto(hass) / nome
+    if file.is_file():
+        file.unlink()
+
+
+FOTO_TTL = {"Reso": timedelta(hours=1), "Rimborsato": timedelta(days=2)}
+
+
+def _pulizia_foto_sync(hass: HomeAssistant) -> bool:
+    """Rimuove gli screenshot di ordini Reso da 1 ora o Rimborsati da 2 giorni. Ritorna True se ha cambiato i dati."""
+    _, path = _paths(hass)
+    data = _read(path)
+    ora = datetime.now(timezone.utc)
+    cambiato = False
+    for o in data.get("ordini", []):
+        if not o.get("foto_file") or o.get("stato") not in FOTO_TTL:
+            continue
+        ts = o.get("stato_ts")
+        if not ts:
+            o["stato_ts"] = ora.isoformat(timespec="seconds")
+            cambiato = True
+            continue
+        try:
+            quando = datetime.fromisoformat(ts)
+        except ValueError:
+            continue
+        if quando.tzinfo is None:
+            quando = quando.replace(tzinfo=timezone.utc)
+        if ora - quando >= FOTO_TTL[o["stato"]]:
+            _rimuovi_foto(hass, o["foto_file"])
+            o["foto_file"] = ""
+            cambiato = True
+    if cambiato:
+        data["aggiornato"] = datetime.now().isoformat(timespec="seconds")
+        _write(path, data)
+    return cambiato
+
+
+async def _pulizia_foto(hass: HomeAssistant, _now=None) -> None:
+    async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
+        await hass.async_add_executor_job(_pulizia_foto_sync, hass)
+
+
 def _nome_pulito(testo: str) -> str:
     t = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(testo or "")).strip().strip(".")
     return re.sub(r"\s+", " ", t)[:120]
@@ -521,6 +577,11 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(OrdiniEsportaView())
     hass.http.register_view(OrdiniFotoView())
     hass.http.register_view(OrdiniFotoGetView())
+
+    async def _pulizia_periodica(now=None) -> None:
+        await _pulizia_foto(hass)
+
+    async_track_time_interval(hass, _pulizia_periodica, timedelta(minutes=10))
 
     async def _migra_dopo_avvio(_event=None) -> None:
         await _migra(hass, base, path)
