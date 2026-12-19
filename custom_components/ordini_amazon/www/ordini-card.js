@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.31';
+  const VERSIONE = '1.0.32';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -392,6 +392,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rbot .nrow textarea{height:44px;min-height:44px;max-height:44px}
 .rbot .nrow .nsave{height:auto;align-self:stretch;width:72px;font-size:11px;line-height:1.15;white-space:normal}
 .rbot .linkbox .fotobtn{background:#c4b5fd;color:#1e1b4b}
+.rbot .linkbox .fotobtn + .fotobtn{background:#86efac;color:#052e16}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -533,6 +534,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       }
       else if (a === 'salva-link') this._salvaLink(Number(v));
       else if (a === 'foto-upload') this._fotoUpload(Number(v));
+      else if (a === 'foto-view') this._fotoVedi(Number(v));
+      else if (a === 'foto-view-close') this._fotoVediClose();
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') {
         this._rec = Number(v);
@@ -686,13 +689,31 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         const dati = await this._readDataUrl(file); if (!dati) return;
         this._busy = true;
         try {
-          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr, dati });
+          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr, dati, articolo: x.articolo || '', ordine: x.ordine || '', vecchio: x.foto_file || '' });
           await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { foto_file: (up && up.file) || x.foto_file || '' }));
           await this._load();
         } catch (e) { this._s.err = 'Caricamento screenshot non riuscito: ' + ((e && e.message) || e); this._render(); }
         this._busy = false;
       };
       inp.click();
+    }
+
+    async _fotoVedi(nr) {
+      try {
+        const auth = this._hass.auth || {};
+        const tok = auth.accessToken || (auth.data && auth.data.access_token) || '';
+        const r = await fetch('/api/ordini_amazon/foto/' + nr, { headers: { Authorization: 'Bearer ' + tok } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const blob = await r.blob();
+        if (this._fotoViewUrl) URL.revokeObjectURL(this._fotoViewUrl);
+        this._fotoViewUrl = URL.createObjectURL(blob); this._fotoViewNr = nr;
+        this._render();
+      } catch (e) { alert('Foto non disponibile: ' + e.message); }
+    }
+
+    _fotoVediClose() {
+      if (this._fotoViewUrl) URL.revokeObjectURL(this._fotoViewUrl);
+      this._fotoViewUrl = null; this._fotoViewNr = null; this._render();
     }
 
     _onPaste(e) {
@@ -725,7 +746,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       try {
         let fotoFile = x.foto_file || '';
         if (dati) {
-          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr: x.nr, dati });
+          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr: x.nr, dati, articolo: x.articolo || '', ordine: x.ordine || '', vecchio: x.foto_file || '' });
           fotoFile = (up && up.file) || fotoFile;
         }
         await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { ultima: oggiYmd(), stato: 'Attesa Rimborso', link_recensione: link, foto_file: fotoFile }));
@@ -907,7 +928,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = x.foto_file ? '<div class="hint" style="margin:0">Screenshot: ' + esc(x.foto_file) + '</div>' : '';
-      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button></div>' + fotoHint;
+      const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
+      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>' + fotoHint;
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -1015,6 +1037,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     }
 
     _dialog() {
+      if (this._fotoViewUrl) return '<div class="ov"><div class="dlg" style="max-width:760px"><div class="top"><span>Screenshot #' + this._fotoViewNr + '</span><button class="x" data-a="foto-view-close">✕</button></div><img src="' + this._fotoViewUrl + '" style="display:block;max-width:100%;margin-top:10px;border-radius:12px"></div></div>';
       if (this._set) return this._settingsDialog();
       if (this._profPop != null) return this._profDialog();
       if (this._statoPop != null) return this._statoDialog();

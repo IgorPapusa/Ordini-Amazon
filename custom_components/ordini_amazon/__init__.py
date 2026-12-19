@@ -361,22 +361,38 @@ def _costruisci_xlsx(ordini: list[dict]) -> bytes:
     return buf.getvalue()
 
 
-def _salva_foto(hass: HomeAssistant, nr: int, dati: str) -> str:
-    """Salva lo screenshot nella media locale (/media/ordini_amazon o config/media/ordini_amazon)."""
+def _cartella_foto(hass: HomeAssistant) -> Path:
+    """Cartella media 'Recensioni Amazon': cerca tra le cartelle media registrate, poi nei percorsi noti."""
+    for nome, percorso in (getattr(hass.config, "media_dirs", None) or {}).items():
+        if re.sub(r"[\s_-]", "", str(nome)).lower() == "recensioniamazon":
+            return Path(percorso)
+    for candidato in (Path("/media/Recensioni Amazon"), Path("/media/recensioni_amazon")):
+        if candidato.is_dir():
+            return candidato
+    radice = Path("/media") if Path("/media").is_dir() else Path(hass.config.path("media"))
+    return radice / DATA_DIR
+
+
+def _nome_pulito(testo: str) -> str:
+    t = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(testo or "")).strip().strip(".")
+    return re.sub(r"\s+", " ", t)[:120]
+
+
+def _salva_foto(hass: HomeAssistant, nr: int, dati: str, articolo: str, ordine: str, vecchio: str) -> str:
+    """Salva lo screenshot come 'Articolo - NumeroOrdine.ext' nella cartella Recensioni Amazon."""
     m = re.match(r"^data:(image/[a-z]+);base64,(.+)$", dati, re.S)
     if not m or m.group(1) not in FOTO_EXT:
         raise ValueError("Formato non supportato: usa JPEG, PNG o WebP")
     raw = base64.b64decode(m.group(2), validate=True)
     if len(raw) > FOTO_MAX_BYTES:
         raise ValueError("Immagine troppo grande (massimo 8 MB)")
-    radice = Path("/media")
-    if not radice.is_dir():
-        radice = Path(hass.config.path("media"))
-    cartella = radice / DATA_DIR
+    cartella = _cartella_foto(hass)
     cartella.mkdir(parents=True, exist_ok=True)
-    nome = f"{int(nr)}.{FOTO_EXT[m.group(1)]}"
-    for vecchia in cartella.glob(f"{int(nr)}.*"):
-        if vecchia.name != nome:
+    base = _nome_pulito(f"{articolo} - {ordine}" if ordine else f"{articolo} - {int(nr)}").strip(" -") or str(int(nr))
+    nome = f"{base}.{FOTO_EXT[m.group(1)]}"
+    if vecchio and vecchio != nome:
+        vecchia = cartella / vecchio
+        if vecchia.is_file():
             vecchia.unlink()
     tmp = cartella / (nome + ".tmp")
     tmp.write_bytes(raw)
@@ -395,13 +411,34 @@ class OrdiniFotoView(HomeAssistantView):
             body = await request.json()
             nr = int(body["nr"])
             dati = str(body["dati"])
-        except (ValueError, KeyError, TypeError):
+            articolo = str(body.get("articolo") or "")
+            ordine = str(body.get("ordine") or "")
+            vecchio = str(body.get("vecchio") or "")
+        except (ValueError, KeyError, TypeError, AttributeError):
             return self.json_message("campi nr e dati obbligatori", status_code=400)
         try:
-            nome = await hass.async_add_executor_job(_salva_foto, hass, nr, dati)
+            nome = await hass.async_add_executor_job(_salva_foto, hass, nr, dati, articolo, ordine, vecchio)
         except ValueError as err:
             return self.json_message(str(err), status_code=400)
         return self.json({"ok": True, "file": nome})
+
+
+class OrdiniFotoGetView(HomeAssistantView):
+    url = "/api/ordini_amazon/foto/{nr}"
+    name = "api:ordini_amazon:foto_get"
+    requires_auth = True
+
+    async def get(self, request: web.Request, nr: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        _, path = _paths(hass)
+        data = await hass.async_add_executor_job(_read, path)
+        rec = next((o for o in data.get("ordini", []) if str(o.get("nr")) == str(nr)), None)
+        if not rec or not rec.get("foto_file"):
+            return web.Response(status=404)
+        file = (await hass.async_add_executor_job(_cartella_foto, hass)) / rec["foto_file"]
+        if not file.is_file():
+            return web.Response(status=404)
+        return web.FileResponse(file)
 
 
 class OrdiniEsportaView(HomeAssistantView):
@@ -483,6 +520,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(ImpostazioniView())
     hass.http.register_view(OrdiniEsportaView())
     hass.http.register_view(OrdiniFotoView())
+    hass.http.register_view(OrdiniFotoGetView())
 
     async def _migra_dopo_avvio(_event=None) -> None:
         await _migra(hass, base, path)
