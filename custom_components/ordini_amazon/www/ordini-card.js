@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.16';
+  const VERSIONE = '1.0.17';
   let TASSE_OK = null;
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
@@ -491,6 +491,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'foto-save') this._saveFoto();
       else if (a === 'more') { this._s.limit += 15; this._render(); }
       else if (a === 'again') { this._ok = null; this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._render(); }
+      else if (a === 'export') this._esporta();
       else if (a === 'settings') { this._set = { v: Object.assign({}, this._s.cfg), err: '' }; this._render(); }
       else if (a === 'set-close') { this._set = null; this._render(); }
       else if (a === 'set-save') this._saveSettings();
@@ -712,6 +713,20 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       return '<span class="cd' + (late ? ' blink' : '') + '" style="--c:' + c + '">' + esc(t) + '</span>';
     }
 
+    async _esporta() {
+      try {
+        const auth = this._hass.auth || {};
+        const tok = auth.accessToken || (auth.data && auth.data.access_token) || '';
+        const r = await fetch('/api/ordini_amazon/esporta', { headers: { Authorization: 'Bearer ' + tok } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ordini_amazon_' + oggiYmd() + '.xlsx';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      } catch (e) { alert('Esportazione non riuscita: ' + e.message); }
+    }
     _riepilogoDialog() {
       const x = this._s.items.find(i => i.nr === this._rec); if (!x) return '';
       const col = STC[x.stato] || '#a78bfa';
@@ -958,7 +973,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
       this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="title">' + esc(c.title) +
-        '</div><div class="ver">v' + VERSIONE + '</div><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
+        '</div><div class="ver">v' + VERSIONE + '</div><button class="ico" data-a="export" title="Esporta in Excel"><ha-icon icon="mdi:microsoft-excel"></ha-icon></button><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
       if (s.ready) this._renderList();
       if (focus) { const se = this._r.querySelector('.search'); if (se) { se.focus(); try { se.setSelectionRange(se.value.length, se.value.length); } catch (_) { /* ignore */ } } }
     }
