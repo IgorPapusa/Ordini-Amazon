@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.22';
+  const VERSIONE = '1.0.24';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -35,7 +35,7 @@
   const diffDays = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
   const toNum = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(x) ? null : x; };
   const r2 = n => Math.round(n * 100) / 100;
-  const fEur = v => v == null || v === '' || isNaN(v) ? '–' : Number(v).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+  const fEur = v => v == null || v === '' || isNaN(v) ? '–' : Math.round(Number(v)).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   const fDate = s => s ? parseYmd(s).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' }) : '–';
   const oggiYmd = () => ymd(new Date());
 
@@ -50,6 +50,7 @@
   const tipoSenzaPct = t => TIPI_ALTRI.includes(t);
 
   const PROFILI = ['Ivano83C', 'Mariana', 'Natalia', 'Zina'];
+  const RCOL = { 'Data': '#38bdf8', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'Articolo': '#e8f1fb', 'ASIN': '#2dd4bf', 'Tipologia': '#fbbf24', 'Tasse PayPal coperte': '#a3e635', 'Stato': '#fb923c', 'Ultimo aggiornamento ordine': '#facc15', 'Canale': '#c084fc' };
   const PROF_COL = { 'Ivano83C': '#eab308', 'Mariana': '#86efac', 'Natalia': '#d946ef', 'Zina': '#fca5a5' };
   const CANALI = ['@testiamazonitabot', '@crisbugia'];
   const CANALE_COL = { '@testiamazonitabot': '#38bdf8', '@crisbugia': '#f472b6' };
@@ -170,7 +171,7 @@ button{font-family:inherit;cursor:pointer}
 @media(min-width:600px){.dlg{border-radius:24px}}
 .top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#93a9c4;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .x{border:0;background:rgba(255,255,255,.08);color:#cfe0f5;width:34px;height:34px;border-radius:50%;font-size:16px}
-.x.rx{border:2px solid #f87171;background:transparent;color:#f87171;margin-top:-8px}
+.x.rx{display:flex;align-items:center;justify-content:center;padding:0;line-height:1;border:2px solid #f87171;background:transparent;color:#f87171;border-radius:8px;width:34px;height:34px;margin-top:-10px;font-size:15px}
 .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);margin:10px 0 18px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#fb923c,#fbbf24);border-radius:9px;transition:width .25s}
 .q{font-size:22px;font-weight:800;margin-bottom:12px}
@@ -239,8 +240,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rplats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
-.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.thead,.trow{display:grid;grid-template-columns:64px 84px 96px minmax(170px,1.6fr) 120px 170px 120px 120px 96px 92px 96px 130px 84px 210px 110px;align-items:center;gap:0;min-width:1380px;width:100%}
+.tbl{overflow-x:hidden}
+.thead,.trow{display:grid;grid-template-columns:56px 76px 72px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) minmax(70px,.9fr) minmax(64px,.8fr) minmax(64px,.8fr) minmax(64px,.8fr) minmax(90px,1fr) 64px minmax(120px,1.5fr) 92px;align-items:center;gap:0;min-width:0;width:100%}
 .thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
 .thead .r,.trow .r{text-align:right;justify-self:end}
 .thead span,.trow .c{padding:0 8px;min-width:0}
@@ -265,7 +266,8 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .nlbl{color:#fbbf24;margin:0}
 .nrow{display:flex;gap:8px;align-items:stretch}
 .nrow textarea{flex:1;min-width:0}
-.nsave{flex:none;width:60px;height:58px;border:0;border-radius:12px;background:#6ed3a0;color:#0f1b2e;font-weight:800;font-size:11px;line-height:1.15;padding:4px;cursor:pointer}
+.rbot .nrow textarea{height:auto;min-height:58px}
+.nsave{flex:none;width:60px;height:auto;align-self:stretch;border:0;border-radius:12px;background:#6ed3a0;color:#0f1b2e;font-weight:800;font-size:11px;line-height:1.15;padding:4px;cursor:pointer}
 .rbot textarea{height:58px;width:100%;box-sizing:border-box;resize:none}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rrow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -295,11 +297,13 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rrow .dnext{margin:0}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
+.full-dlg .sum div.alt{background:rgba(148,190,230,.09);border-radius:8px}
 .full-dlg .dcard{margin-bottom:8px}
 .dcd{display:flex;justify-content:flex-end;margin-top:6px}
 .rcol{display:flex;flex-direction:column;gap:8px}
 .rcol .dnext{margin:0;height:40px;font-size:13px}
-.rcol .dnext.ask{animation:askBlink 1s ease-in-out infinite;background:#6ed3a0}
+.rcol .dnext.ask{animation:askBlink 1s ease-in-out infinite;background:#f97316;color:#fff}
+@keyframes wipeIn{from{background-size:0% 100%}to{background-size:100% 100%}}
 .rfoot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
 .rfoot button{height:46px;border-radius:14px;border:0;font-weight:800;font-size:14px}
 .rfoot .p{background:#6ed3a0;color:#0f1b2e}
@@ -807,7 +811,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         ['Data', x.data ? fDate(x.data) : '–'], ['Venditore', x.venditore], ['N. ordine', x.ordine], ['Articolo', x.articolo],
         ['ASIN', x.asin], ['Tipologia', x.tipo], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato],
         ['Ultimo aggiornamento ordine', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale],
-      ].map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
+      ].map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const hasLink = !!(x.link_recensione || x.recensione);
       const editingLink = this._linkEdit === x.nr;
       let linkBlock = '';
@@ -821,7 +825,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const idx = SEQ.indexOf(x.stato);
       const next = idx >= 0 && idx < SEQ.length - 1 ? SEQ[idx + 1] : null;
       const advAsk = this._advOk === x.nr;
-      const advBtn = next ? '<button class="dnext' + (advAsk ? ' ask' : '') + '" data-a="advance" data-v="' + esc(x.nr) + '">' + (advAsk ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
+      const advCol = STC[next] || '#6ed3a0';
+      const advStyle = advAsk ? '' : ' style="background:linear-gradient(' + advCol + ',' + advCol + ') left center / 0% 100% no-repeat,#6ed3a0;animation:wipeIn .6s ease-out forwards"';
+      const advBtn = next ? '<button class="dnext' + (advAsk ? ' ask' : '') + '"' + advStyle + ' data-a="advance" data-v="' + esc(x.nr) + '">' + (advAsk ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
       const askDel = this._confirmDel === x.nr;
       const flashDel = this._delFlash === x.nr;
@@ -841,7 +847,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="rbot">' +
           '<div class="notebox"><div class="lbl nlbl">Note</div><div class="nrow"><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
-            '<div class="rrow3 r2"><button class="g" data-a="rec-close">Chiudi</button>' + delBtn + '</div></div>' +
+            '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
         footer +
       '</div></div>';
@@ -964,7 +970,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const s = this._s; if (!s.ready) return '';
       const q = (s.q || '').trim().toLowerCase();
       const byQ = x => !q || [x.articolo, x.venditore, x.ordine, x.asin, x.amazon, x.nr].some(v => String(v == null ? '' : v).toLowerCase().includes(q));
-      const list = s.items.filter(x => (s.filters.length === 0 || s.filters.includes(x.stato)) && byQ(x));
+      const list = s.items.filter(x => (q ? true : (s.filters.length === 0 || s.filters.includes(x.stato))) && byQ(x));
       const SF = { nr: 'nr', data: 'data', profilo: 'amazon', articolo: 'articolo', venditore: 'venditore', ordine: 'ordine', asin: 'asin', tipo: 'tipo', prezzo: 'prezzo', rimborso: 'rimborso', stato: 'stato', agg: 'ultima' };
       const NUM = { nr: 1, prezzo: 1, rimborso: 1 };
       if (s.sort && SF[s.sort.k]) {
