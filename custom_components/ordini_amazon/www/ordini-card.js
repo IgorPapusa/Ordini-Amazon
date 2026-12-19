@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.37';
+  const VERSIONE = '1.0.38';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -500,6 +500,27 @@ ha-card.chiaro .err{color:#b91c1c}
 ha-card.chiaro .pastez{background:#fbfdff;border-color:rgba(60,90,130,.35)}
 ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
 
+.clk{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;margin-right:2px;line-height:1.15}
+.clk b{font-size:17px;color:#e8f1fb;font-weight:800;font-variant-numeric:tabular-nums}
+.clk span{font-size:11px;color:#93a9c4;text-transform:capitalize;white-space:nowrap}
+.ico.cal{width:38px}
+.toprow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
+.toprow .tot-wrap{width:50%;flex:none;min-width:0}
+.toprow .tot-wrap .tot{margin:0}
+.toprow .srow{flex:1;min-width:0;margin-bottom:0;grid-template-columns:1fr 1fr;align-items:stretch}
+.toprow .srow .search,.toprow .srow .fdd,.toprow .srow .fbtn{min-width:0;height:100%;box-sizing:border-box}
+@media (min-width:721px){
+  .thead,.trow{grid-template-columns:52px 76px 86px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) 106px 76px 82px 74px 148px 82px minmax(200px,2.4fr) 84px}
+}
+.trow .pz,.trow .rb,.trow .c.r{font-size:15px;font-weight:800}
+.rbot .nrow textarea{height:52px;min-height:52px;max-height:52px;background:rgba(0,0,0,.22)}
+.rbot .nrow textarea::placeholder{color:rgba(147,169,196,.55);font-weight:700}
+@media (max-width:720px){.toprow{flex-direction:column}.toprow .tot-wrap{width:100%}}
+ha-card.chiaro .clk b{color:#0f1b2e}
+ha-card.chiaro .clk span{color:#40566f}
+ha-card.chiaro .rbot .nrow textarea{background:#ffffff}
+ha-card.chiaro .rbot .nrow textarea::placeholder{color:#7a8ca3}
+
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -520,6 +541,12 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
         });
       }
       this._r.addEventListener('input', e => this._onInput(e));
+      this._clkT = setInterval(() => {
+        const b = this._r && this._r.querySelector && this._r.querySelector('.clk b');
+        const sp = this._r && this._r.querySelector && this._r.querySelector('.clk span');
+        if (b) b.textContent = this._clkTime();
+        if (sp) sp.textContent = this._clkDate();
+      }, 30000);
       this._tema = (() => { try { return localStorage.getItem('ordini_amazon_tema') || 'scuro'; } catch (e) { return 'scuro'; } })();
       this._r.addEventListener('paste', e => this._onPaste(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
@@ -651,6 +678,7 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
       else if (a === 'foto-upload') this._fotoUpload(Number(v));
       else if (a === 'foto-view') this._fotoVedi(Number(v));
       else if (a === 'foto-view-close') this._fotoVediClose();
+      else if (a === 'cal-oggi') this._apriCalendario();
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
       else if (a === 'riepilogo') {
         this._rec = Number(v);
@@ -794,6 +822,17 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
       try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
+    }
+
+    _clkTime() { return new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+    _clkDate() { return new Date().toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+    _clockHtml() {
+      return '<div class="clk"><b>' + this._clkTime() + '</b><span>' + this._clkDate() + '</span></div>' +
+        '<button class="ico cal" data-a="cal-oggi" title="Calendario di oggi"><ha-icon icon="mdi:calendar-today"></ha-icon></button>';
+    }
+    _apriCalendario() {
+      history.pushState(null, '', '/calendar');
+      window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     }
 
     _saveClick(key, fn) {
@@ -1056,7 +1095,7 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = x.foto_file ? '<div class="hint" style="margin:0">Screenshot: ' + esc(x.foto_file) + '</div>' : '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(recUrl) + '" placeholder="Incolla il link della recensione"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">Salva link</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>' + fotoHint;
+      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>' + fotoHint;
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -1079,7 +1118,7 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         '<div class="rbot">' +
-          '<div class="notebox">' + linkBlock + '<div class="lbl nlbl">Note</div><div class="nrow"><textarea class="inp" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
+          '<div class="notebox">' + linkBlock + '<div class="nrow"><textarea class="inp nta" data-k="note-edit" rows="1" placeholder="Note">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
@@ -1295,16 +1334,16 @@ ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
         }).join('') + '</div>' : '';
         const list = this._filteredList();
         const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
-        body = alertHtml + totHtml +
+        body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
             '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
             '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
-          '</div>' +
+          '</div></div>' +
           '<div class="list"></div>';
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card' + (this._tema === 'chiaro' ? ' class="chiaro"' : '') + '><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="tcol"><div class="title">' + esc(c.title) + '</div><div class="ver">v' + VERSIONE + '</div></div><button class="ico" data-a="export" title="Esporta in Excel"><ha-icon icon="mdi:microsoft-excel"></ha-icon></button><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card' + (this._tema === 'chiaro' ? ' class="chiaro"' : '') + '><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="tcol"><div class="title">' + esc(c.title) + '</div><div class="ver">v' + VERSIONE + '</div></div>' + this._clockHtml() + '<button class="ico" data-a="export" title="Esporta in Excel"><ha-icon icon="mdi:microsoft-excel"></ha-icon></button><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
       if (s.ready) this._renderList();
       if (focus) { const se = this._r.querySelector('.search'); if (se) { se.focus(); try { se.setSelectionRange(se.value.length, se.value.length); } catch (_) { /* ignore */ } } }
     }
