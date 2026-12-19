@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.21';
+  const VERSIONE = '1.0.22';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -170,6 +170,7 @@ button{font-family:inherit;cursor:pointer}
 @media(min-width:600px){.dlg{border-radius:24px}}
 .top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#93a9c4;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .x{border:0;background:rgba(255,255,255,.08);color:#cfe0f5;width:34px;height:34px;border-radius:50%;font-size:16px}
+.x.rx{border:2px solid #f87171;background:transparent;color:#f87171;margin-top:-8px}
 .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);margin:10px 0 18px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#fb923c,#fbbf24);border-radius:9px;transition:width .25s}
 .q{font-size:22px;font-weight:800;margin-bottom:12px}
@@ -239,7 +240,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rplat{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#cfe0f5}
 .rpb{font-size:12px;font-weight:800;color:#1b1206;padding:4px 10px;border-radius:999px;width:100%;text-align:center}
 .tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.thead,.trow{display:grid;grid-template-columns:64px 84px 96px minmax(170px,1.6fr) 120px 170px 120px 120px 96px 92px 130px 84px 210px 110px;align-items:center;gap:0;min-width:1280px;width:100%}
+.thead,.trow{display:grid;grid-template-columns:64px 84px 96px minmax(170px,1.6fr) 120px 170px 120px 120px 96px 92px 96px 130px 84px 210px 110px;align-items:center;gap:0;min-width:1380px;width:100%}
 .thead{padding:6px 12px 6px 16px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#7f95b2}
 .thead .r,.trow .r{text-align:right;justify-self:end}
 .thead span,.trow .c{padding:0 8px;min-width:0}
@@ -260,10 +261,15 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnrow .dnext,.dbtn button{height:40px;font-size:14px;margin-bottom:6px}
 .dbtn{margin-bottom:6px}
 .rbot{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:10px}
-.rbot .notebox{margin:0}
+.rbot .notebox{margin:0;gap:2px}
+.nlbl{color:#fbbf24;margin:0}
+.nrow{display:flex;gap:8px;align-items:stretch}
+.nrow textarea{flex:1;min-width:0}
+.nsave{flex:none;width:60px;height:58px;border:0;border-radius:12px;background:#6ed3a0;color:#0f1b2e;font-weight:800;font-size:11px;line-height:1.15;padding:4px;cursor:pointer}
 .rbot textarea{height:58px;width:100%;box-sizing:border-box;resize:none}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rrow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rrow3.r2{grid-template-columns:1fr 1fr}
 .rrow3 button{height:44px;border-radius:14px;border:0;font-weight:800;font-size:13px}
 .rrow3 .p{background:#6ed3a0;color:#0f1b2e}
 .rrow3 .d{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
@@ -290,6 +296,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .dnedit{background:linear-gradient(90deg,#f0a050,#f5c44e) !important;color:#1c1408 !important}
 .full-dlg .sum div{padding:5px 0}
 .full-dlg .dcard{margin-bottom:8px}
+.dcd{display:flex;justify-content:flex-end;margin-top:6px}
 .rcol{display:flex;flex-direction:column;gap:8px}
 .rcol .dnext{margin:0;height:40px;font-size:13px}
 .rcol .dnext.ask{animation:askBlink 1s ease-in-out infinite;background:#6ed3a0}
@@ -355,6 +362,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
       this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._advOk = null; this._linkEdit = null; this._profPop = null;
       this._r.addEventListener('click', e => this._click(e));
+      if (!this._popBound) {
+        this._popBound = true;
+        window.addEventListener('popstate', () => {
+          if (this._rec != null) { this._rec = null; this._recPushed = false; this._confirmDel = null; this._render(); }
+        });
+      }
       this._r.addEventListener('input', e => this._onInput(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
     }
@@ -482,8 +495,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       }
       else if (a === 'salva-link') this._salvaLink(Number(v));
       else if (a === 'sort') { const cur = this._s.sort; this._s.sort = cur && cur.k === v ? { k: v, d: -cur.d } : { k: v, d: 1 }; this._render(); }
-      else if (a === 'riepilogo') { this._rec = Number(v); this._render(); }
-      else if (a === 'rec-close') { this._rec = null; this._confirmDel = null; this._render(); }
+      else if (a === 'riepilogo') {
+        this._rec = Number(v);
+        if (!this._recPushed) { try { history.pushState({ igorOrdiniRec: 1 }, ''); this._recPushed = true; } catch (_) { /* ignora */ } }
+        this._render();
+      }
+      else if (a === 'rec-close') {
+        this._rec = null; this._confirmDel = null;
+        if (this._recPushed) { this._recPushed = false; try { history.back(); } catch (_) { /* ignora */ } }
+        this._render();
+      }
       else if (a === 'advance') {
         clearTimeout(this._advT);
         if (this._advOk === Number(v)) { this._advOk = null; this._advance(Number(v)); }
@@ -809,18 +830,18 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const confirmBox = '';
       const footer = confirmBox;
       return '<div class="ov full"><div class="dlg full-dlg">' +
-        '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x" data-a="rec-close">✕</button></div>' +
+        '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x rx" data-a="rec-close">✕</button></div>' +
         '<div class="dcard" style="--c:' + col + '"><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
-          '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div></div>' +
-        warn + this._cd(x) +
+          '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div><div class="dcd">' + this._cd(x) + '</div></div>' +
+        warn +
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(pz) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>PAGATO</small><b style="color:#fb923c">' + fEur(cs) + '</b></div></div>' +
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         linkBlock +
         '<div class="rbot">' +
-          '<div class="notebox"><div class="lbl">Note</div><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea></div>' +
+          '<div class="notebox"><div class="lbl nlbl">Note</div><div class="nrow"><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
-            '<div class="rrow3"><button class="p" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button>' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
+            '<div class="rrow3 r2"><button class="g" data-a="rec-close">Chiudi</button>' + delBtn + '</div></div>' +
         '</div>' +
         footer +
       '</div></div>';
@@ -955,7 +976,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       if (!list.length) out += '<div class="empty">Nessun ordine. Tocca “Nuovo ordine” per iniziare.</div>';
       const dS = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '–';
       if (list.length) {
-        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', '']];
+        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['', 'Pagato', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', '']];
         out += '<div class="thead">' + HD.map(([k, l, c]) => {
           if (!l) return '<span></span>';
           if (!k) return '<span class="' + (c || '') + '">' + l + '</span>';
@@ -979,6 +1000,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           '<span class="c">' + tipo + '</span>' +
           '<span class="c r pz">' + fEur(toNum(x.prezzo)) + '</span>' +
           '<span class="c r rb">' + fEur(toNum(x.rimborso)) + '</span>' +
+          '<span class="c r" style="color:#fb923c;font-weight:800">' + fEur(costoOf(x)) + '</span>' +
           '<span class="c"><span class="st' + blink + '" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></span>' +
           '<span class="c agg">' + esc(dS(x.ultima)) + '</span>' +
           '<span class="c avv">' + this._cd(x) + '</span>' +
