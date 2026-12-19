@@ -18,9 +18,11 @@ calendar.ordini_amazon (prima crea un backup del calendario).
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import os
+import re
 from datetime import date, datetime
 from pathlib import Path
 
@@ -39,6 +41,8 @@ DATA_DIR = "ordini_amazon"
 FILE_NAME = "ordini.json"
 SETTINGS_FILE = "impostazioni.json"
 LOCK_KEY = f"{DOMAIN}_lock"
+FOTO_MAX_BYTES = 8 * 1024 * 1024
+FOTO_EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 DEFAULT_IMPOSTAZIONI = {
     "giorni_recensione": 6,
@@ -357,6 +361,49 @@ def _costruisci_xlsx(ordini: list[dict]) -> bytes:
     return buf.getvalue()
 
 
+def _salva_foto(hass: HomeAssistant, nr: int, dati: str) -> str:
+    """Salva lo screenshot nella media locale (/media/ordini_amazon o config/media/ordini_amazon)."""
+    m = re.match(r"^data:(image/[a-z]+);base64,(.+)$", dati, re.S)
+    if not m or m.group(1) not in FOTO_EXT:
+        raise ValueError("Formato non supportato: usa JPEG, PNG o WebP")
+    raw = base64.b64decode(m.group(2), validate=True)
+    if len(raw) > FOTO_MAX_BYTES:
+        raise ValueError("Immagine troppo grande (massimo 8 MB)")
+    radice = Path("/media")
+    if not radice.is_dir():
+        radice = Path(hass.config.path("media"))
+    cartella = radice / DATA_DIR
+    cartella.mkdir(parents=True, exist_ok=True)
+    nome = f"{int(nr)}.{FOTO_EXT[m.group(1)]}"
+    for vecchia in cartella.glob(f"{int(nr)}.*"):
+        if vecchia.name != nome:
+            vecchia.unlink()
+    tmp = cartella / (nome + ".tmp")
+    tmp.write_bytes(raw)
+    os.replace(tmp, cartella / nome)
+    return nome
+
+
+class OrdiniFotoView(HomeAssistantView):
+    url = "/api/ordini_amazon/foto"
+    name = "api:ordini_amazon:foto"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            body = await request.json()
+            nr = int(body["nr"])
+            dati = str(body["dati"])
+        except (ValueError, KeyError, TypeError):
+            return self.json_message("campi nr e dati obbligatori", status_code=400)
+        try:
+            nome = await hass.async_add_executor_job(_salva_foto, hass, nr, dati)
+        except ValueError as err:
+            return self.json_message(str(err), status_code=400)
+        return self.json({"ok": True, "file": nome})
+
+
 class OrdiniEsportaView(HomeAssistantView):
     url = "/api/ordini_amazon/esporta"
     name = "api:ordini_amazon:esporta"
@@ -435,6 +482,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(OrdiniEliminaView())
     hass.http.register_view(ImpostazioniView())
     hass.http.register_view(OrdiniEsportaView())
+    hass.http.register_view(OrdiniFotoView())
 
     async def _migra_dopo_avvio(_event=None) -> None:
         await _migra(hass, base, path)

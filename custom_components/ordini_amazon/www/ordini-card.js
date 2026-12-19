@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.28';
+  const VERSIONE = '1.0.30';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -379,6 +379,16 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rbot .nlbl{margin:2px 0 0}
 .rbot .nrow textarea{height:38px;min-height:38px;max-height:38px}
 .rbot textarea{height:38px}
+/* v1.0.29 — link e note stessa altezza, pulsanti corti e colorati diversi */
+.rbot .linkbox .inp,.rbot .nrow textarea{height:36px;min-height:36px;max-height:36px;padding:6px 12px;font-size:14px;line-height:1.3;resize:none;overflow:hidden}
+.rbot .nrow textarea{width:100%}
+.rbot .linkbox,.rbot .nrow{align-items:center}
+.rbot .linkbox .nsave,.rbot .nrow .nsave{align-self:center;height:18px;width:72px;padding:0 6px;font-size:10px;line-height:18px;white-space:nowrap;border-radius:9px}
+.rbot .linkbox .nsave{background:#38bdf8;color:#06202a}
+.rbot .nrow .nsave{background:#fb923c;color:#1b1206}
+.pastez{border:1.5px dashed rgba(143,195,230,.4);border-radius:14px;padding:14px;text-align:center;color:#93a9c4;font-size:14px;font-weight:700;margin-top:6px;outline:none;cursor:text}
+.pastez small{font-weight:400;font-size:12px}
+.pastez:focus{border-color:#fb923c;color:#e8f1fb}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -396,6 +406,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         });
       }
       this._r.addEventListener('input', e => this._onInput(e));
+      this._r.addEventListener('paste', e => this._onPaste(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
     }
     setConfig(c) { this._c = Object.assign({ title: 'Ordini Amazon' }, c || {}); this._render(); }
@@ -589,7 +600,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       }
       else if (a === 'del-no') { clearTimeout(this._delT); this._confirmDel = null; this._render(); }
       else if (a === 'del-yes') this._del(Number(v));
-      else if (a === 'foto-close') { this._foto = null; this._render(); }
+      else if (a === 'foto-close') { this._foto = null; this._fotoImg = null; this._fotoLink = null; this._render(); }
       else if (a === 'foto-save') this._saveFoto();
       else if (a === 'more') { this._s.limit += 15; this._render(); }
       else if (a === 'again') { this._ok = null; this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._render(); }
@@ -662,18 +673,43 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._busy = false;
     }
 
+    _onPaste(e) {
+      if (this._foto == null) return;
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      const it = [...items].find(x => x.type && x.type.startsWith('image/'));
+      if (!it) return;
+      e.preventDefault();
+      const file = it.getAsFile(); if (!file) return;
+      const linkNow = (this._r.querySelector('#frec') || {}).value;
+      if (linkNow != null) this._fotoLink = linkNow;
+      const r = new FileReader();
+      r.onload = () => { this._fotoImg = r.result; this._render(); };
+      r.readAsDataURL(file);
+    }
+
+    _readDataUrl(file) {
+      return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(file); });
+    }
+
     async _saveFoto() {
-      const x = this._s.items.find(i => i.nr === this._foto); if (!x) return;
-      const link = (this._r.querySelector('#frec') || {}).value || '';
-      const file = (this._r.querySelector('#ffile') || {}).files;
-      let foto = null;
-      if (file && file[0]) {
-        foto = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(file[0]); });
+      const x = this._s.items.find(i => i.nr === this._foto); if (!x || this._busy) return;
+      const link = (((this._r.querySelector('#frec') || {}).value) || '').trim() || x.link_recensione || x.recensione || '';
+      let dati = this._fotoImg || null;
+      if (!dati) {
+        const file = (this._r.querySelector('#ffile') || {}).files;
+        if (file && file[0]) dati = await this._readDataUrl(file[0]);
       }
-      const d = Object.assign({}, x, { ultima: oggiYmd(), stato: 'Attesa Rimborso', link_recensione: link.trim() || x.link_recensione || x.recensione || '', foto: foto || x.foto || '' });
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', d); this._foto = null; await this._load(); }
-      catch (e) { this._s.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._render(); }
+      try {
+        let fotoFile = x.foto_file || '';
+        if (dati) {
+          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr: x.nr, dati });
+          fotoFile = (up && up.file) || fotoFile;
+        }
+        await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { ultima: oggiYmd(), stato: 'Attesa Rimborso', link_recensione: link, foto_file: fotoFile }));
+        this._foto = null; this._fotoImg = null; this._fotoLink = null;
+        await this._load();
+      } catch (e) { this._s.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
 
@@ -699,7 +735,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const idx = SEQ.indexOf(x.stato);
       if (idx < 0 || idx >= SEQ.length - 1) return;
       const next = SEQ[idx + 1];
-      if (x.stato === 'Da recensire' && next === 'Attesa Rimborso') { this._foto = nr; this._render(); return; }
+      if (x.stato === 'Da recensire' && next === 'Attesa Rimborso') { this._foto = nr; this._fotoImg = null; this._fotoLink = null; this._render(); return; }
       const d = Object.assign({}, x, { stato: next, ultima: oggiYmd() });
       this._busy = true;
       try { await this._hass.callApi('POST', 'ordini_amazon/salva', d); await this._load(); }
@@ -885,11 +921,17 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 
     _fotoDialog() {
       const x = this._s.items.find(i => i.nr === this._foto); if (!x) return '';
+      const linkVal = this._fotoLink != null ? this._fotoLink : ((x.link_recensione || x.recensione) || '');
+      const anteprima = this._fotoImg ? '<img src="' + this._fotoImg + '" style="display:block;max-width:100%;max-height:220px;margin:8px auto 0;border-radius:12px;border:1px solid rgba(148,190,230,.25)">' : '';
+      const salvata = x.foto_file ? '<div class="hint">Foto già salvata: ' + esc(x.foto_file) + '</div>' : '';
       return '<div class="ov"><div class="dlg">' +
         '<div class="top"><span>Recensione · #' + esc(x.nr) + '</span><button class="x" data-a="foto-close">✕</button></div>' +
         '<div class="q" style="margin-top:8px">Recensione pubblicata</div>' +
-        '<div class="lbl">Link recensione</div><input id="frec" class="inp" type="text" placeholder="https://www.amazon.it/review/..." value="' + esc((x.link_recensione || x.recensione) || '') + '">' +
-        '<div class="lbl">Carica foto (facoltativa)</div><input id="ffile" class="inp" type="file" accept="image/*" style="font-size:13px;padding:10px">' +
+        '<div class="lbl">Link recensione</div><input id="frec" class="inp" type="text" placeholder="https://www.amazon.it/review/..." value="' + esc(linkVal) + '">' +
+        '<div class="lbl">Screenshot della recensione (facoltativo)</div>' +
+        '<div class="pastez" tabindex="0">Clicca qui e premi Ctrl+V per incollare lo screenshot<br><small>oppure scegli un file JPEG/PNG qui sotto</small></div>' +
+        anteprima +
+        '<input id="ffile" class="inp" type="file" accept="image/*" style="font-size:13px;padding:10px;margin-top:8px">' + salvata +
         '<div class="btns"><button class="btn g" data-a="foto-close">Annulla</button><button class="btn p" data-a="foto-save">Conferma</button></div>' +
       '</div></div>';
     }
