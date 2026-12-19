@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.27';
+  const VERSIONE = '1.0.28';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -367,6 +367,18 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .trow .avv .cd{font-size:11px;padding:2px 8px}
 .rbtn{display:inline-block;font-size:12px;font-weight:800;color:#e6f0fb;padding:4px 10px;border-radius:10px;border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.05);white-space:nowrap}
 .ver{font-size:11px;color:#7f95b2;margin-top:2px}
+/* v1.0.28 — allineamento colonne, NR, pulsante riepilogo, note compatte */
+.thead{border:1px solid transparent;border-left:4px solid transparent}
+.thead,.trow{padding:6px 12px 6px 2px;grid-template-columns:52px 76px 86px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) 106px 76px 82px 74px 148px 82px minmax(130px,1.4fr) 124px;min-width:1436px}
+.thead span:first-child,.trow .nr{padding-left:0}
+.trow .c:last-child{overflow:visible}
+.trow .rbtn{padding:4px 8px}
+.rbot{margin-top:4px;gap:6px}
+.notebox{margin:0;gap:4px}
+.linkbox{margin-bottom:0}
+.rbot .nlbl{margin:2px 0 0}
+.rbot .nrow textarea{height:38px;min-height:38px;max-height:38px}
+.rbot textarea{height:38px}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -864,7 +876,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         '<div class="rbot">' +
-          '<div class="notebox">' + linkBlock + '<div class="lbl nlbl">Note</div><div class="nrow"><textarea class="inp" data-k="note-edit" rows="2">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
+          '<div class="notebox">' + linkBlock + '<div class="lbl nlbl">Note</div><div class="nrow"><textarea class="inp" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
