@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.36';
+  const VERSIONE = '1.0.37';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -16,7 +16,7 @@
       return '<span class="tgrp">' + btn('Sì') + btn('No') + '</span>';
     }
     if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
-    if (k === 'Link recensione' && v) return '<a class="link" href="' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
+    if (k === 'Link recensione' && v) return '<a class="link" href="' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Link Recensione Amazon ↗</a>' + cpyBtn(v);
     if (k === 'Stato' && STC[v]) return pill(STC[v], '#06202a');
     if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
     if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
@@ -460,6 +460,46 @@ ha-card.chiaro .msg{color:#7f1d1d}
   .trow > :nth-child(14){grid-area:avv;justify-self:start}
   .trow > :nth-child(15){grid-area:riep;justify-self:start}
 }
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(96,165,250,.18);color:#7dd3fc;border:1px solid rgba(96,165,250,.45);--mdc-icon-size:20px}
+.btn.ok{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
+.btn.no{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+ha-card.chiaro{background:linear-gradient(165deg,#ffffff 0%,#f3f7fc 100%);color:#0f1b2e;border:1px solid rgba(60,90,130,.18)}
+ha-card.chiaro .w,ha-card.chiaro .dlg{color:#0f1b2e}
+ha-card.chiaro .dlg{background:#ffffff;border-color:rgba(60,90,130,.18);box-shadow:0 18px 40px rgba(30,60,100,.18)}
+ha-card.chiaro .ov{background:rgba(226,236,248,.72);backdrop-filter:blur(3px)}
+ha-card.chiaro .title,ha-card.chiaro .q,ha-card.chiaro .art,ha-card.chiaro .sum b,ha-card.chiaro .dtile b,ha-card.chiaro .tot b{color:#0f1b2e}
+ha-card.chiaro .ver,ha-card.chiaro .lbl,ha-card.chiaro .hint,ha-card.chiaro .sub,ha-card.chiaro .wrapsel,ha-card.chiaro .top,ha-card.chiaro .empty,ha-card.chiaro .more,ha-card.chiaro .tot small,ha-card.chiaro .fopt small,ha-card.chiaro .fbtn .car,ha-card.chiaro .thead,ha-card.chiaro .sum span,ha-card.chiaro .dtile small,ha-card.chiaro .rplats,ha-card.chiaro .pastez,ha-card.chiaro .sett small,ha-card.chiaro .trow .c{color:#40566f}
+ha-card.chiaro .trow .c{color:#24364f}
+ha-card.chiaro .c.nr,ha-card.chiaro .trow .c.r{color:#0f1b2e}
+ha-card.chiaro .ico,ha-card.chiaro .x{background:#e8eef6;color:#24364f;border:1px solid rgba(60,90,130,.15)}
+ha-card.chiaro .search,ha-card.chiaro .fbtn,ha-card.chiaro .inp,ha-card.chiaro .sett .inp,ha-card.chiaro .chip{background:#ffffff;color:#0f1b2e;border:1px solid rgba(60,90,130,.32)}
+ha-card.chiaro .search::placeholder,ha-card.chiaro .inp::placeholder{color:#7a8ca3}
+ha-card.chiaro .fmenu{background:#ffffff;border:1px solid rgba(60,90,130,.25);box-shadow:0 12px 28px rgba(30,60,100,.16)}
+ha-card.chiaro .fopt{color:#0f1b2e}
+ha-card.chiaro .tot div,ha-card.chiaro .dtile div,ha-card.chiaro .dcard,ha-card.chiaro .sum div,ha-card.chiaro .notebox{background:#ffffff;border-color:rgba(60,90,130,.16)}
+ha-card.chiaro .sum div{border-bottom:1px solid rgba(60,90,130,.10)}
+ha-card.chiaro .trow{background:#ffffff;border:1px solid rgba(60,90,130,.16);border-left:4px solid var(--c);color:#0f1b2e;box-shadow:0 1px 2px rgba(30,60,100,.06)}
+ha-card.chiaro .trow.alt{background:#f5f9ff}
+ha-card.chiaro .trow:hover{background:#eef5ff}
+ha-card.chiaro .thead span+span,ha-card.chiaro .trow .c+.c{border-left-color:rgba(60,90,130,.14)}
+ha-card.chiaro .rbtn,ha-card.chiaro .more{background:#ffffff;color:#24364f;border-color:rgba(60,90,130,.3)}
+ha-card.chiaro .ibtn{background:#e6f0fd;color:#1d4ed8;border-color:rgba(37,99,235,.35)}
+ha-card.chiaro .dcard{box-shadow:0 1px 2px rgba(30,60,100,.06)}
+ha-card.chiaro .btn.g{background:#e8eef6;color:#24364f;border:1px solid rgba(60,90,130,.18)}
+ha-card.chiaro .pill{background:#e2e9f2;color:#24364f}
+ha-card.chiaro .pill.plain{background:#e2e9f2;color:#24364f}
+ha-card.chiaro .pill.plain.on{background:#fb923c;color:#1b1206}
+ha-card.chiaro .tg,ha-card.chiaro .tog button{background:#ffffff;color:#24364f;border:1px solid rgba(60,90,130,.3)}
+ha-card.chiaro .tg.on,ha-card.chiaro .tog button.on{background:#fb923c;color:#1b1206;border-color:#fb923c}
+ha-card.chiaro .bar{background:rgba(60,90,130,.14)}
+ha-card.chiaro .okw h2,ha-card.chiaro .okw p{color:#0f1b2e}
+ha-card.chiaro a.link,ha-card.chiaro .asinl,ha-card.chiaro .trow a{color:#0b6e8a}
+ha-card.chiaro .rbot .linkbox .fotobtn{background:#ddd6fe;color:#3b0764}
+ha-card.chiaro .alert{background:#fff7ed;color:#9a3412;border-color:#fdba74}
+ha-card.chiaro .err{color:#b91c1c}
+ha-card.chiaro .pastez{background:#fbfdff;border-color:rgba(60,90,130,.35)}
+ha-card.chiaro .pastez:focus{border-color:#fb923c;color:#0f1b2e}
+
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -581,7 +621,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
       else if (a === 'close') this._closeAll();
       else if (a === 'back') { this._keepStep(); if (this._w.i > 0) { this._w.i--; this._w.err = ''; this._render(); } }
       else if (a === 'next') this._next();
-      else if (a === 'save') this._save();
+      else if (a === 'save') this._saveClick('wiz', () => this._save());
       else if (a === 'pick' || a === 'tog') {
         this._keepStep();
         const [k, val] = v.split('|');
@@ -683,13 +723,13 @@ ha-card.chiaro .msg{color:#7f1d1d}
       else if (a === 'del-no') { clearTimeout(this._delT); this._confirmDel = null; this._render(); }
       else if (a === 'del-yes') this._del(Number(v));
       else if (a === 'foto-close') { this._foto = null; this._fotoImg = null; this._fotoLink = null; this._render(); }
-      else if (a === 'foto-save') this._saveFoto();
+      else if (a === 'foto-save') this._saveClick('foto', () => this._saveFoto());
       else if (a === 'more') { this._s.limit += 15; this._render(); }
       else if (a === 'again') { this._ok = null; this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._render(); }
       else if (a === 'export') this._esporta();
       else if (a === 'settings') { this._set = { v: Object.assign({}, this._s.cfg), err: '' }; this._render(); }
       else if (a === 'set-close') { this._set = null; this._render(); }
-      else if (a === 'set-save') this._saveSettings();
+      else if (a === 'set-save') this._saveClick('set', () => this._saveSettings());
       else if (a === 'tema') { this._tema = v; try { localStorage.setItem('ordini_amazon_tema', v); } catch (e) {} this._render(); }
     }
 
@@ -754,6 +794,14 @@ ha-card.chiaro .msg{color:#7f1d1d}
       try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
+    }
+
+    _saveClick(key, fn) {
+      clearTimeout(this._scT);
+      if (this._sc === key) { this._sc = null; fn(); return; }
+      this._sc = key;
+      this._scT = setTimeout(() => { this._sc = null; this._render(); }, 4000);
+      this._render();
     }
 
     _fotoUpload(nr) {
@@ -1051,7 +1099,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
         '<div class="pastez" tabindex="0">Clicca qui e premi Ctrl+V per incollare lo screenshot<br><small>oppure scegli un file JPEG/PNG qui sotto</small></div>' +
         anteprima +
         '<input id="ffile" class="inp" type="file" accept="image/*" style="font-size:13px;padding:10px;margin-top:8px">' + salvata +
-        '<div class="btns"><button class="btn g" data-a="foto-close">Annulla</button><button class="btn p" data-a="foto-save">Conferma</button></div>' +
+        '<div class="btns"><button class="btn no" data-a="foto-close">Annulla</button><button class="btn ok" data-a="foto-save">' + (this._sc === 'foto' ? 'Confermi salvataggio?' : 'Salva') + '</button></div>' +
       '</div></div>';
     }
 
@@ -1069,7 +1117,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
           ['scuro', 'chiaro'].map(t => '<button class="' + (this._tema === t ? 'on' : '') + '" data-a="tema" data-v="' + t + '">' + (t === 'scuro' ? 'Scuro' : 'Chiaro') + '</button>').join('') +
         '</div>' +
         (s.err ? '<div class="err">' + esc(s.err) + '</div>' : '') +
-        '<div class="btns"><button class="btn g" data-a="set-close">Annulla</button><button class="btn p" data-a="set-save">Salva</button></div>' +
+        '<div class="btns"><button class="btn no" data-a="set-close">Annulla</button><button class="btn ok" data-a="set-save">' + (this._sc === 'set' ? 'Confermi salvataggio?' : 'Salva') + '</button></div>' +
       '</div></div>';
     }
 
@@ -1144,7 +1192,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
         inner = '<div class="top"><span>Riepilogo · ordine n. ' + d.nr + '</span><button class="x" data-a="close">✕</button></div><div class="bar"><i style="width:100%"></i></div>' +
           '<div class="q">Controlla e salva</div><div class="sum">' + rows + '</div>' +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
-          '<div class="btns"><button class="btn g" data-a="back">Indietro</button><button class="btn p" data-a="save">' + (this._busy ? 'Salvo…' : (w.edit ? 'Salva modifiche' : 'Salva ordine')) + '</button></div>';
+          '<div class="btns"><button class="btn g" data-a="back">Indietro</button><button class="btn ok" data-a="save">' + (this._busy ? 'Salvo…' : (this._sc === 'wiz' ? 'Confermi salvataggio?' : (w.edit ? 'Salva modifiche' : 'Salva ordine'))) + '</button></div>';
       } else {
         const st = STEPS[i];
         inner = '<div class="top"><span>Passo ' + (i + 1) + ' di ' + n + '</span><button class="x" data-a="close">✕</button></div>' +
@@ -1152,7 +1200,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
           this._wizardStep(st, w) +
           (st.hint ? '<div class="hint">' + esc(st.hint) + '</div>' : '') +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
-          '<div class="btns">' + (i > 0 ? '<button class="btn g" data-a="back">Indietro</button>' : '') + (w.edit ? '<button class="btn g" data-a="save">Salva</button>' : '') + '<button class="btn p" data-a="next">' + (i === n - 1 ? 'Riepilogo' : 'Avanti') + '</button></div>';
+          '<div class="btns">' + (i > 0 ? '<button class="btn g" data-a="back">Indietro</button>' : '') + (w.edit ? '<button class="btn ok" data-a="save">' + (this._sc === 'wiz' ? 'Confermi salvataggio?' : 'Salva') + '</button>' : '') + '<button class="btn p" data-a="next">' + (i === n - 1 ? 'Riepilogo' : 'Avanti') + '</button></div>';
       }
       return '<div class="ov"><div class="dlg">' + inner + '</div></div>';
     }
@@ -1193,7 +1241,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
       if (!list.length) out += '<div class="empty">Nessun ordine. Tocca “Nuovo ordine” per iniziare.</div>';
       const dS = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '–';
       if (list.length) {
-        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['', 'Pagato', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', '']];
+        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['', 'Pagato', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', 'Riepilogo']];
         out += '<div class="thead">' + HD.map(([k, l, c]) => {
           const hc = ' style="color:' + (HCOL[l] || '#93a9c4') + '"';
           if (!l) return '<span></span>';
@@ -1222,7 +1270,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
           '<span class="c"><span class="st' + blink + '" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></span>' +
           '<span class="c agg">' + esc(dS(x.ultima)) + '</span>' +
           '<span class="c avv">' + this._cd(x) + '</span>' +
-          '<span class="c"><span class="rbtn">Riepilogo ⤢</span></span>' +
+          '<span class="c"><span class="ibtn" title="Riepilogo"><ha-icon icon="mdi:information-outline"></ha-icon></span></span>' +
           '</div>';
       }).join('');
       if (list.length > s.limit) out += '<button class="more" data-a="more">Mostra altri (' + (list.length - s.limit) + ')</button>';
