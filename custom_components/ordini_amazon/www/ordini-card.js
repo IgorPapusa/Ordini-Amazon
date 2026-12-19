@@ -2,19 +2,24 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
+<<<<<<< HEAD
+  const VERSIONE = '1.0.18';
+=======
   const VERSIONE = '1.0.17';
+>>>>>>> 238f79aea5d14ea4c65a707813ec5de2b5439aa9
   let TASSE_OK = null;
+  const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
     const raw = v == null || v === '' ? '–' : v; const t = esc(raw);
     const pill = (bg, fg) => '<span class="vpill" style="background:' + bg + ';color:' + fg + '">' + t + '</span>';
-    if (k === 'N. ordine') return '<span class="vblue">' + t + '</span>';
+    if (k === 'N. ordine') return '<span class="vblue">' + t + '</span>' + (v ? cpyBtn(v) : '');
     if (k === 'Prezzo intero' || k === 'Prezzo') return '<span class="vred">' + t + '</span>';
     if (k === 'Tasse PayPal coperte' && nr != null) {
       const cur = v || 'No';
       const btn = o => { const conf = TASSE_OK === nr + '|' + o; return '<button class="tg' + (cur === o ? ' on' : '') + (conf ? ' conf' : '') + '" data-a="tasse" data-v="' + nr + '|' + o + '">' + (conf ? 'Conferma ' + o : o) + '</button>'; };
       return '<span class="tgrp">' + btn('Sì') + btn('No') + '</span>';
     }
-    if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>';
+    if (k === 'ASIN' && v) return '<a class="asinl" style="color:#2dd4bf" href="https://www.amazon.it/dp/' + esc(v) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(v) + ' ↗</a>' + cpyBtn(v);
     if (k === 'Tipologia' && TIPO_COL[v]) return pill(TIPO_COL[v], '#06202a');
     if (k === 'Profilo' && PROF_COL[v]) return pill(PROF_COL[v], '#1b1206');
     if (k === 'Pagato') return '<span class="vred">' + t + '</span>';
@@ -154,7 +159,7 @@ button{font-family:inherit;cursor:pointer}
 .st.blink,.cd.blink{animation:blink 1s steps(2,start) infinite}
 @keyframes blink{to{visibility:hidden}}
 .pz{font-size:12px;color:#cfe0f5;margin-top:4px}
-.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
 .tot div{border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(148,190,230,.12);min-width:0}
 .tot small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#93a9c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tot b{font-size:15px;white-space:nowrap}
@@ -314,6 +319,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .vorange{color:#fb923c;font-weight:800}
 .asinl{text-decoration:none;font-weight:700}
 .asinl:hover{text-decoration:underline}
+.cpy{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px;width:26px;height:26px;padding:0;border-radius:8px;border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.06);color:#93a9c4;cursor:pointer}
+.cpy ha-icon{--mdc-icon-size:15px}
+.cpy:hover{color:#e8f1fb;border-color:rgba(148,190,230,.6)}
+.cpy.ok{background:#34d399;color:#06202a;border-color:#34d399}
 .arr{color:#fbbf24;font-weight:900;align-self:center;padding:0 2px}
 .thead .sort{cursor:pointer;user-select:none}
 .thead .sort:hover{color:#e6f0fb}
@@ -413,10 +422,23 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
     }
     _pct(tipo) { const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(tipo || ''); return m ? toNum(m[1]) : null; }
 
+    _copia(testo, btn) {
+      const ok = () => { if (btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 1500); } };
+      const fallback = () => {
+        const ta = document.createElement('textarea'); ta.value = testo;
+        ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);
+        ta.select(); try { document.execCommand('copy'); ok(); } catch (_) { /* ignora */ }
+        ta.remove();
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(testo).then(ok, fallback);
+      else fallback();
+    }
+
     _click(e) {
       const t = e.target.closest && e.target.closest('[data-a]');
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
+      if (a === 'copy') { this._copia(v, t); return; }
       if (a === 'new') { this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._ok = null; this._render(); }
       else if (a === 'close') this._closeAll();
       else if (a === 'back') { this._keepStep(); if (this._w.i > 0) { this._w.i--; this._w.err = ''; this._render(); } }
@@ -453,8 +475,12 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'tasse') {
         const [nr, val] = v.split('|'); const n = Number(nr);
         const x = this._s.items.find(i => i.nr === n); if (!x || (x.tasse || 'No') === val) return;
+        clearTimeout(this._tasseT);
         if (TASSE_OK === v) { TASSE_OK = null; this._setCampo(n, { tasse: val }); }
-        else { TASSE_OK = v; this._render(); }
+        else {
+          TASSE_OK = v; this._render();
+          this._tasseT = setTimeout(() => { TASSE_OK = null; this._render(); }, 5000);
+        }
       }
       else if (a === 'adv-no') { this._advOk = null; this._render(); }
       else if (a === 'stato-pop') { this._statoPop = Number(v); this._render(); }
@@ -761,7 +787,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       const footer = confirmBox;
       return '<div class="ov full"><div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x" data-a="rec-close">✕</button></div>' +
-        '<div class="dcard" style="--c:' + col + '"><div class="prog"><span class="progn">#' + esc(x.nr) + '</span></div><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
+        '<div class="dcard" style="--c:' + col + '"><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
           '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span></div></div>' +
         warn + this._cd(x) +
         '<div class="dtile"><div><small>PREZZO</small><b style="color:#f87171">' + fEur(pz) + '</b></div><div><small>DA RIMBORSARE</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>PAGATO</small><b style="color:#fb923c">' + fEur(cs) + '</b></div></div>' +
@@ -958,18 +984,19 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
             ? '<div class="alert rimb">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': attesa rimborso scaduta (' + sc.giorni + ' giorni lavorativi). Sollecita.</div>'
             : '<div class="alert">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': da recensire, sono passati ' + sc.giorni + ' giorni.</div>';
         }).join('') + '</div>' : '';
-        body = alertHtml +
-          '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
-          '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
-          (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
-          '<div class="list"></div>';
         const list = s.items.filter(x => (s.filters.length === 0 || s.filters.includes(x.stato)));
+        let totHtml = '';
         if (list.length) {
           const sum = k => list.reduce((a, x) => a + (toNum(x[k]) || 0), 0);
           const rimbOk = list.filter(x => x.stato === 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
           const daRimb = list.filter(x => x.stato !== 'Rimborsato').reduce((a, x) => a + (toNum(x.rimborso) || 0), 0);
-          body += '<div class="tot"><div><small>Prezzo</small><b>' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b>' + fEur(daRimb) + '</b></div><div><small>Rimborsato</small><b>' + fEur(rimbOk) + '</b></div></div>';
+          totHtml = '<div class="tot"><div><small>Prezzo</small><b style="color:#f87171">' + fEur(sum('prezzo')) + '</b></div><div><small>Da rimborsare</small><b style="color:#34d399">' + fEur(daRimb) + '</b></div><div><small>Pagato</small><b style="color:#fb923c">' + fEur(rimbOk) + '</b></div></div>';
         }
+        body = alertHtml + totHtml +
+          '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
+          '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
+          (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
+          '<div class="list"></div>';
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
       this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="title">' + esc(c.title) +
