@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.35';
+  const VERSIONE = '1.0.36';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -439,15 +439,26 @@ ha-card.chiaro .msg{color:#7f1d1d}
 .full-dlg .rrow3 button,.full-dlg .rfoot button,.full-dlg .rcol .dnext{height:40px}
 .rbot .linkbox .inp{height:36px}
 .rbot .linkbox .nsave{height:30px;width:auto;min-width:78px;padding:0 10px;font-size:12px;line-height:30px;white-space:nowrap;align-self:center;border-radius:10px}
-/* v1.0.35 — mobile: righe a scheda, niente scorrimento orizzontale */
+/* v1.0.36 — mobile: card in stile precedente (profilo e prezzo in alto, riepilogo e stato in basso) */
 @media (max-width:720px){
   .thead{display:none}
-  .tbl{overflow-x:visible}
-  .thead,.trow{min-width:0;width:auto}
-  .trow{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px}
-  .trow .c{white-space:normal;overflow:visible;text-overflow:clip}
-  .trow .art{flex-basis:100%;font-size:15px;white-space:normal}
-  .trow .c.r{margin-left:auto}
+  .thead,.trow{min-width:0;width:auto;padding:0}
+  .trow{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"profilo . pz" "art art art" "nr ven data" "ord ord ord" "asin asin asin" "tipo . rb" "riep . stato" "avv avv avv";gap:4px 8px;padding:10px 12px;align-items:center}
+  .trow .c{border-left:none;padding:0;overflow:visible;white-space:normal;text-overflow:clip;font-size:12px}
+  .trow > :nth-child(1){grid-area:nr}
+  .trow > :nth-child(2){grid-area:data}
+  .trow > :nth-child(3){grid-area:profilo}
+  .trow > :nth-child(4){grid-area:art;font-size:16px;font-weight:800}
+  .trow > :nth-child(5){grid-area:ven}
+  .trow > :nth-child(6){grid-area:ord}
+  .trow > :nth-child(7){grid-area:asin}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start}
+  .trow > :nth-child(9){grid-area:pz;justify-self:end;font-size:18px;font-weight:800}
+  .trow > :nth-child(10){grid-area:rb;justify-self:end;font-size:12px}
+  .trow > :nth-child(11),.trow > :nth-child(13){display:none}
+  .trow > :nth-child(12){grid-area:stato;justify-self:end}
+  .trow > :nth-child(14){grid-area:avv;justify-self:start}
+  .trow > :nth-child(15){grid-area:riep;justify-self:start}
 }
 `;
 
@@ -933,7 +944,10 @@ ha-card.chiaro .msg{color:#7f1d1d}
 
     async _save() {
       const w = this._w; if (!w || this._busy) return;
-      const d = this._build();
+      this._keepStep();
+      const d0 = this._build();
+      const orig = this._s.items.find(i => i.nr === d0.nr) || {};
+      const d = Object.assign({}, orig, d0);
       this._busy = true; w.err = ''; this._render();
       try {
         await this._hass.callApi('POST', 'ordini_amazon/salva', d);
@@ -1138,7 +1152,7 @@ ha-card.chiaro .msg{color:#7f1d1d}
           this._wizardStep(st, w) +
           (st.hint ? '<div class="hint">' + esc(st.hint) + '</div>' : '') +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
-          '<div class="btns">' + (i > 0 ? '<button class="btn g" data-a="back">Indietro</button>' : '') + '<button class="btn p" data-a="next">' + (i === n - 1 ? 'Riepilogo' : 'Avanti') + '</button></div>';
+          '<div class="btns">' + (i > 0 ? '<button class="btn g" data-a="back">Indietro</button>' : '') + (w.edit ? '<button class="btn g" data-a="save">Salva</button>' : '') + '<button class="btn p" data-a="next">' + (i === n - 1 ? 'Riepilogo' : 'Avanti') + '</button></div>';
       }
       return '<div class="ov"><div class="dlg">' + inner + '</div></div>';
     }
