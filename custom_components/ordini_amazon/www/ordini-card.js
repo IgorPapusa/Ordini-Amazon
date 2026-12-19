@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.32';
+  const VERSIONE = '1.0.33';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -393,6 +393,34 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .rbot .nrow .nsave{height:auto;align-self:stretch;width:72px;font-size:11px;line-height:1.15;white-space:normal}
 .rbot .linkbox .fotobtn{background:#c4b5fd;color:#1e1b4b}
 .rbot .linkbox .fotobtn + .fotobtn{background:#86efac;color:#052e16}
+.tcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.title{flex:none}
+.ver{margin-top:2px}
+ha-card.chiaro{background:linear-gradient(165deg,#f4f8fd 0%,#e4edf7 100%);color:#0f1b2e;border-color:rgba(60,90,130,.2)}
+ha-card.chiaro .title,ha-card.chiaro .q{color:#0f1b2e}
+ha-card.chiaro .ver,ha-card.chiaro .lbl,ha-card.chiaro .hint,ha-card.chiaro .sub,ha-card.chiaro .wrapsel,ha-card.chiaro .top,ha-card.chiaro .empty,ha-card.chiaro .more,ha-card.chiaro .tot small,ha-card.chiaro .fopt small,ha-card.chiaro .fbtn .car,ha-card.chiaro .thead,ha-card.chiaro .sum span,ha-card.chiaro .dtile small,ha-card.chiaro .rplat,ha-card.chiaro .pastez{color:#40566f}
+ha-card.chiaro .ico,ha-card.chiaro .x{background:rgba(15,27,46,.08);color:#24364f}
+ha-card.chiaro .search,ha-card.chiaro .fbtn,ha-card.chiaro .inp{background:#fff;color:#0f1b2e;border-color:rgba(60,90,130,.35)}
+ha-card.chiaro .fmenu{background:#fff;border-color:rgba(60,90,130,.3)}
+ha-card.chiaro .fopt{color:#0f1b2e}
+ha-card.chiaro .tot div,ha-card.chiaro .dtile div,ha-card.chiaro .dcard,ha-card.chiaro .sum{background:rgba(255,255,255,.75);border-color:rgba(60,90,130,.18)}
+ha-card.chiaro .trow{background:linear-gradient(165deg,#ffffff,#f1f6fc);border-color:rgba(60,90,130,.15);color:#0f1b2e}
+ha-card.chiaro .trow:hover{background:#fff}
+ha-card.chiaro .trow.alt{background:rgba(96,165,250,.14)}
+ha-card.chiaro .trow .art{color:#0f1b2e}
+ha-card.chiaro .thead span+span,ha-card.chiaro .trow .c+.c{border-left-color:rgba(60,90,130,.18)}
+ha-card.chiaro .rbtn{color:#0f1b2e;background:rgba(255,255,255,.9);border-color:rgba(60,90,130,.3)}
+ha-card.chiaro .dlg{background:linear-gradient(165deg,#f7fafe,#e4edf7);color:#0f1b2e;border-color:rgba(60,90,130,.2)}
+ha-card.chiaro .sum div{border-color:rgba(60,90,130,.12)}
+ha-card.chiaro .sum div.alt{background:rgba(96,165,250,.1)}
+ha-card.chiaro .sum b{color:#0f1b2e}
+ha-card.chiaro .sett label{color:#24364f}
+ha-card.chiaro .sett small{color:#40566f}
+ha-card.chiaro .g,ha-card.chiaro .btn.g,ha-card.chiaro .rrow3 .g,ha-card.chiaro .rfoot .g,ha-card.chiaro .dbtn .g{background:#dfe8f3;color:#24364f}
+ha-card.chiaro .tog button{background:#fff;color:#24364f;border-color:rgba(60,90,130,.3)}
+ha-card.chiaro .more{border-color:rgba(60,90,130,.3)}
+ha-card.chiaro .pastez{background:rgba(255,255,255,.6);border-color:rgba(60,90,130,.35)}
+ha-card.chiaro .msg{color:#7f1d1d}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -403,6 +431,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       this._s = { items: [], ready: false, err: '', filters: _f, limit: 15, q: '', sort: null, cfg: Object.assign({}, DEFAULT_SET) };
       this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._busy = false; this._statoPop = null; this._statoAsk = null; this._advOk = null; this._linkEdit = null; this._profPop = null;
       this._r.addEventListener('click', e => this._click(e));
+      document.addEventListener('click', e => {
+        if (this._s && this._s.fddOpen && !e.composedPath().includes(this)) { this._s.fddOpen = false; this._render(); }
+      });
       if (!this._popBound) {
         this._popBound = true;
         window.addEventListener('popstate', () => {
@@ -410,6 +441,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
         });
       }
       this._r.addEventListener('input', e => this._onInput(e));
+      this._tema = (() => { try { return localStorage.getItem('ordini_amazon_tema') || 'scuro'; } catch (e) { return 'scuro'; } })();
       this._r.addEventListener('paste', e => this._onPaste(e));
       this._tk = setInterval(() => { if (this._s.ready && !this._w && !this._ok && !this._set && this._foto == null && this._rec == null) this._render(); }, 3600000);
     }
@@ -499,6 +531,10 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 
     _click(e) {
       const t = e.target.closest && e.target.closest('[data-a]');
+      if (this._s.fddOpen && !(t && (t.dataset.a === 'fdd' || t.dataset.a === 'filter'))) {
+        this._s.fddOpen = false;
+        if (!t) { this._render(); return; }
+      }
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
       if (a === 'copy') { this._copia(v, t); return; }
@@ -615,6 +651,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
       else if (a === 'settings') { this._set = { v: Object.assign({}, this._s.cfg), err: '' }; this._render(); }
       else if (a === 'set-close') { this._set = null; this._render(); }
       else if (a === 'set-save') this._saveSettings();
+      else if (a === 'tema') { this._tema = v; try { localStorage.setItem('ordini_amazon_tema', v); } catch (e) {} this._render(); }
     }
 
     async _del(nr) {
@@ -986,6 +1023,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           '<div><label>Da recensire (giorni di calendario)</label><input class="inp set-inp" type="number" inputmode="numeric" min="1" max="90" data-k="giorni_recensione" value="' + esc(v.giorni_recensione) + '"><small>Dopo questi giorni dallo stato, il pulsante lampeggia.</small></div>' +
           '<div><label>Attesa Rimborso (giorni lavorativi)</label><input class="inp set-inp" type="number" inputmode="numeric" min="1" max="90" data-k="giorni_rimborso_lavorativi" value="' + esc(v.giorni_rimborso_lavorativi) + '"><small>Lunedì-venerdì, senza festività.</small></div>' +
         '</div>' +
+        '<div class="lbl">Tema della card</div><div class="tog">' +
+          ['scuro', 'chiaro'].map(t => '<button class="' + (this._tema === t ? 'on' : '') + '" data-a="tema" data-v="' + t + '">' + (t === 'scuro' ? 'Scuro' : 'Chiaro') + '</button>').join('') +
+        '</div>' +
         (s.err ? '<div class="err">' + esc(s.err) + '</div>' : '') +
         '<div class="btns"><button class="btn g" data-a="set-close">Annulla</button><button class="btn p" data-a="set-save">Salva</button></div>' +
       '</div></div>';
@@ -1174,8 +1214,7 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
           '<div class="list"></div>';
       }
       const focus = this._r.activeElement && this._r.activeElement.classList && this._r.activeElement.classList.contains('search');
-      this._r.innerHTML = '<style>' + CSS + '</style><ha-card><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="title">' + esc(c.title) +
-        '</div><div class="ver">v' + VERSIONE + '</div><button class="ico" data-a="export" title="Esporta in Excel"><ha-icon icon="mdi:microsoft-excel"></ha-icon></button><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
+      this._r.innerHTML = '<style>' + CSS + '</style><ha-card' + (this._tema === 'chiaro' ? ' class="chiaro"' : '') + '><div class="w"><div class="head"><div class="logo"><ha-icon icon="mdi:package-variant-closed"></ha-icon></div><div class="tcol"><div class="title">' + esc(c.title) + '</div><div class="ver">v' + VERSIONE + '</div></div><button class="ico" data-a="export" title="Esporta in Excel"><ha-icon icon="mdi:microsoft-excel"></ha-icon></button><button class="ico" data-a="settings" title="Impostazioni avvisi"><ha-icon icon="mdi:cog"></ha-icon></button><button class="add" data-a="new"><ha-icon icon="mdi:plus"></ha-icon><span>Nuovo ordine</span></button></div>' + body + '</div></ha-card>' + this._dialog();
       if (s.ready) this._renderList();
       if (focus) { const se = this._r.querySelector('.search'); if (se) { se.focus(); try { se.setSelectionRange(se.value.length, se.value.length); } catch (_) { /* ignore */ } } }
     }
