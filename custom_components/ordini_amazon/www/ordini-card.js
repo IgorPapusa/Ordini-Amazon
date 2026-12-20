@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.57';
+  const VERSIONE = '1.0.58';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -99,7 +99,7 @@
     { k: 'asin', l: 'ASIN o link articolo', t: 'asin', hint: 'Incolla il link: il codice ASIN viene estratto da solo' },
     { k: 'tipo', l: 'Tipologia', t: 'tipo', hint: 'Con una percentuale il rimborso si calcola da solo' },
     { k: 'prezzo', l: 'Prezzo e rimborso', t: 'prezzo' },
-    { k: 'avvisoGg', l: 'Avviso dopo quanti giorni', t: 'num', hint: 'Vale solo per lo stato Da recensire. Precompilato con il default ⚙️' },
+    { k: 'avvisoGg', l: 'Avviso dopo quanti giorni da recensire', t: 'num', hint: 'Vale solo per lo stato Da recensire. Precompilato con il default ⚙️' },
     { k: 'profilo', l: 'Profilo', t: 'profilo' },
     { k: 'stato', l: 'Stato', t: 'stato' },
     { k: 'note', l: 'Note', t: 'note', o: true },
@@ -1076,7 +1076,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
       if (!link) return;
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; this._linkPop = null; await this._load(); }
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link, stato: x.stato === 'Recensione scritta' ? 'Attesa Rimborso' : x.stato })); this._linkEdit = null; this._linkPop = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
@@ -1371,7 +1371,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         ['Tipologia', x.tipo], ['Tasse PayPal coperte', x.tasse], ['Stato', x.stato],
         ['Ultimo aggiornamento ordine', x.ultima ? fDate(x.ultima) : '–'], ['Canale', x.canale]
       );
-      const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
+      const rows = rowList.filter(([k]) => !(window.matchMedia('(max-width:720px)').matches && k === 'Stato')).map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
@@ -1379,7 +1379,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const mobLink = window.matchMedia('(max-width:720px)').matches;
       const linkBlockM = '<div class="linkbox"><button class="nsave lkb" data-a="link-pop" data-v="' + esc(x.nr) + '">Link</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>';
       const lp = this._linkPop === x.nr ? '<div class="lpop"><div class="lpbox"><div class="lptitle">Link recensione</div><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><div class="lpbtns"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="g" data-a="link-close">Annulla</button></div></div></div>' : '';
-      const linkBlock = x.stato === 'Attesa Rimborso' ? (mobLink ? linkBlockM : linkBlockFull) : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
+      const linkBlock = (x.stato === 'Attesa Rimborso' || x.stato === 'Recensione scritta') ? (mobLink ? linkBlockM : linkBlockFull) : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
