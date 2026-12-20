@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.63';
+  const VERSIONE = '1.0.64';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -329,6 +329,9 @@ textarea.inp{min-height:90px;font-size:15px;resize:vertical}
 .copt{display:flex;align-items:center;gap:10px;background:transparent;border:0;border-radius:10px;padding:11px 12px;color:var(--c);font-weight:800;font-size:14px;text-align:left;cursor:pointer}
 .copt i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .copt:hover{background:rgba(255,255,255,.06)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.csel{padding:14px 10px;border-radius:14px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:800;font-size:14px;cursor:pointer;opacity:.5;transition:opacity .15s}
+.csel.on{opacity:1;box-shadow:0 0 0 2px var(--c) inset}
 .tgrp{display:inline-flex;gap:6px}
 .tg{border:1px solid rgba(148,190,230,.3);background:rgba(255,255,255,.04);color:#93a9c4;border-radius:10px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800}
 .tg.on{background:#6ed3a0;color:#0f1b2e;border-color:#6ed3a0}
@@ -791,15 +794,15 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(5){grid-area:ven;justify-self:start;align-self:center;font-size:14px;font-weight:700}
 }
 @media (min-width:721px){
-  .ov .dlg{max-width:min(640px,92vw)!important;width:min(640px,92vw)!important;padding:26px 28px!important;box-sizing:border-box}
-  .ov .dlg .q{font-size:26px!important}
-  .ov .dlg .lbl{font-size:14px}
-  .ov .dlg .inp{font-size:18px!important;padding:14px 16px!important}
-  .ov .dlg .btn{height:54px!important;font-size:17px!important}
-  .ov .dlg h2{font-size:28px!important}
-  .ov .dlg p{font-size:16px}
-  .ov .dlg .cdd{font-size:17px;padding:14px 16px}
-  .ov .dlg small{font-size:14px}
+  .ov:not(.full) .dlg{max-width:min(640px,92vw)!important;width:min(640px,92vw)!important;padding:26px 28px!important;box-sizing:border-box}
+  .ov:not(.full) .dlg .q{font-size:26px!important}
+  .ov:not(.full) .dlg .lbl{font-size:14px}
+  .ov:not(.full) .dlg .inp{font-size:18px!important;padding:14px 16px!important}
+  .ov:not(.full) .dlg .btn{height:54px!important;font-size:17px!important}
+  .ov:not(.full) .dlg h2{font-size:28px!important}
+  .ov:not(.full) .dlg p{font-size:16px}
+  .ov:not(.full) .dlg .cdd{font-size:17px;padding:14px 16px}
+  .ov:not(.full) .dlg small{font-size:14px}
 }
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
@@ -1514,8 +1517,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         const cur = v.canale || '';
         const curCol = CANALE_COL[cur] || '#93a9c4';
         const cdd = '<div class="lbl" style="margin-top:12px">Canale Telegram</div>' +
-          '<button class="cdd" data-a="canale-open" style="border-color:' + curCol + '"><span class="cdot" style="background:' + curCol + '"></span><span>' + (cur ? esc(cur) : 'Scegli il canale…') + '</span><span class="car">▾</span></button>' +
-          (this._w.canaleOpen ? '<div class="cmenu">' + CANALI.map(c => '<button class="copt" data-a="pick" data-v="canale|' + esc(c) + '" style="--c:' + CANALE_COL[c] + '"><i></i>' + esc(c) + '</button>').join('') + '</div>' : '');
+          '<div class="cgrid">' + CANALI.map(c => '<button class="csel' + (cur === c ? ' on' : '') + '" data-a="pick" data-v="canale|' + esc(c) + '" style="--c:' + CANALE_COL[c] + '">' + esc(c) + '</button>').join('') + '</div>';
         return plat + '<div class="wrapsel">Scegli il profilo: vale per tutti e tre</div><div class="grid2">' + pills + '</div>' + cdd;
       }
       if (st.k === 'stato') {
