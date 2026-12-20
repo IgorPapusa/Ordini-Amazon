@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.44';
+  const VERSIONE = '1.0.45';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -600,6 +600,27 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(9){justify-self:end;align-self:start}
   .trow > :nth-child(10){justify-self:end;align-self:start;font-size:18px;font-weight:800}
   .trow > :nth-child(14){justify-self:start}
+}
+/* v1.0.45 — mobile: griglia esplicita, 4 colonne */
+@media (max-width:720px){
+  .trow{display:grid!important;grid-template-columns:auto auto 1fr auto;grid-template-areas:"nr nr nr pz" "prof art art rb" "ven data data co" "ord ord ord co" "asin asin asin co" "info tipo agg stato" "avv avv avv avv";gap:6px 10px;align-items:center}
+  .trow > span{border-left:0!important;box-shadow:none!important;background:none}
+  .trow > :nth-child(1){grid-area:nr;justify-self:start;font-size:13px}
+  .trow > :nth-child(2){grid-area:data;justify-self:end;font-size:12px}
+  .trow > :nth-child(3){grid-area:prof;justify-self:start}
+  .trow > :nth-child(4){grid-area:art;justify-self:start;font-size:16px;font-weight:800;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
+  .trow > :nth-child(5){grid-area:ven;justify-self:start;font-size:12px}
+  .trow > :nth-child(6){grid-area:ord;justify-self:start;font-size:12px;white-space:normal;overflow:visible}
+  .trow > :nth-child(7){grid-area:asin;justify-self:start}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start;font-size:11px;white-space:nowrap}
+  .trow > :nth-child(8) .tpill{padding:3px 9px;font-size:11px;white-space:nowrap}
+  .trow > :nth-child(9){grid-area:pz;justify-self:end;align-self:start;font-size:18px;font-weight:800;color:#f87171}
+  .trow > :nth-child(10){grid-area:rb;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(11){display:block!important;grid-area:co;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(12){grid-area:stato;justify-self:end}
+  .trow > :nth-child(13){display:block!important;grid-area:agg;justify-self:end;font-size:12px;color:#93a9c4}
+  .trow > :nth-child(14){grid-area:avv;justify-self:start}
+  .trow > :nth-child(15){grid-area:info;justify-self:start}
 }
 .rbot .nbg{font-size:40px;letter-spacing:8px;font-weight:900}
 
