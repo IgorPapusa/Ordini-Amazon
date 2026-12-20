@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.43';
+  const VERSIONE = '1.0.48';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -571,13 +571,86 @@ ha-card{overflow-x:clip}
 ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
 
 /* v1.0.41 */
-.thead{font-size:14px;letter-spacing:.2px}
+.thead{font-size:16px;letter-spacing:.2px}
 .rhead{display:flex;align-items:center;gap:12px}
 .rhead .rtitle{flex:1;min-width:0}
 .rhead .dtile{width:50%;flex:none;margin:0}
 @media (max-width:720px){.rhead{flex-direction:column;align-items:stretch}.rhead .dtile{width:100%}}
 .toprow .srow .fbtn{height:auto!important;max-height:none!important;overflow:visible!important;min-height:100%}
 .toprow .srow .fdd{height:auto}
+
+/* v1.0.43 */
+/* riepilogo più in basso: la parte alta non è tagliata dalla barra di stato */
+.ov.full{padding-top:calc(env(safe-area-inset-top,0px) + 40px);overscroll-behavior:contain}
+/* niente pull-to-refresh del browser/app quando si trascina il riepilogo verso il basso */
+.full-dlg{overscroll-behavior:contain;overscroll-behavior-y:contain}
+/* filtri: tutti quelli attivi visibili */
+.toprow .srow .fbtn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.fpill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:rgba(255,255,255,.06);font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap}
+ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
+/* card mobile: prezzo rosso / rimborso verde / pagato arancio a destra, progressivo in alto a sinistra */
+@media (max-width:720px){
+  .trow{display:grid!important;grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"nr nr nr nr pz" "prof art art art rb" "ven ven data data co" "ord ord ord ord co" "asin asin asin asin co" "info tipo avv agg stato";gap:4px 8px;align-items:center}
+  .trow > :nth-child(2){grid-area:data;justify-self:end}
+  .trow > :nth-child(11){display:block!important;grid-area:co;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(13){display:block!important;grid-area:agg;justify-self:end;font-size:12px}
+  .trow > :nth-child(15){grid-area:info;justify-self:start}
+  .trow > :nth-child(1){justify-self:start;font-size:12px}
+  .trow > :nth-child(3){justify-self:start}
+  .trow > :nth-child(9){justify-self:end;align-self:start}
+  .trow > :nth-child(10){justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(14){justify-self:start}
+}
+/* v1.0.45 — mobile: griglia esplicita, 4 colonne */
+@media (max-width:720px){
+  .trow{display:grid!important;grid-template-columns:auto auto 1fr auto;grid-template-areas:"nr nr nr pz" "prof art art rb" "ven data data co" "ord ord ord co" "asin asin asin co" "info tipo agg stato" "avv avv avv avv";gap:6px 10px;align-items:center}
+  .trow > span{border-left:0!important;box-shadow:none!important;background:none}
+  .trow > :nth-child(1){grid-area:nr;justify-self:start;font-size:13px}
+  .trow > :nth-child(2){grid-area:data;justify-self:end;font-size:12px}
+  .trow > :nth-child(3){grid-area:prof;justify-self:start}
+  .trow > :nth-child(4){grid-area:art;justify-self:start;font-size:16px;font-weight:800;white-space:normal;overflow:visible;text-overflow:clip;min-width:0}
+  .trow > :nth-child(5){grid-area:ven;justify-self:start;font-size:12px}
+  .trow > :nth-child(6){grid-area:ord;justify-self:start;font-size:12px;white-space:normal;overflow:visible}
+  .trow > :nth-child(7){grid-area:asin;justify-self:start}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start;font-size:11px;white-space:nowrap}
+  .trow > :nth-child(8) .tpill{padding:3px 9px;font-size:11px;white-space:nowrap}
+  .trow > :nth-child(9){grid-area:pz;justify-self:end;align-self:start;font-size:18px;font-weight:800;color:#f87171}
+  .trow > :nth-child(10){grid-area:rb;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(11){display:block!important;grid-area:co;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(12){grid-area:stato;justify-self:end}
+  .trow > :nth-child(13){display:block!important;grid-area:agg;justify-self:end;font-size:12px;color:#93a9c4}
+  .trow > :nth-child(14){grid-area:avv;justify-self:start}
+  .trow > :nth-child(15){grid-area:info;justify-self:start}
+}
+/* v1.0.47 — pulsante filtri basso; filtri attivi che scorrono da destra a sinistra */
+.toprow .srow .fbtn{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:8px;height:46px!important;min-height:46px!important;max-height:46px!important;padding:0 12px 0 14px;overflow:hidden!important}
+.toprow .srow .fdd{height:auto}
+.fmarq{flex:1;min-width:0;height:100%;position:relative;overflow:hidden;container-type:inline-size;display:block}
+.ftrk{position:absolute;left:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;animation:fscroll 10s linear infinite;will-change:transform}
+@keyframes fscroll{from{transform:translateY(-50%) translateX(100cqw)}to{transform:translateY(-50%) translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ftrk{animation:none;transform:translateY(-50%)}}
+.fbtn .car{flex:none}
+/* v1.0.48 — bordo arancione lampeggiante quando un avviso è scaduto */
+.trow.due{outline:2px solid #fb923c;outline-offset:-2px;animation:dueBlink 1.4s ease-in-out infinite}
+@keyframes dueBlink{0%,100%{outline-color:#fb923c;box-shadow:0 0 0 rgba(251,146,60,0)}50%{outline-color:rgba(251,146,60,.25);box-shadow:0 0 16px rgba(251,146,60,.55)}}
+@media (prefers-reduced-motion:reduce){.trow.due{animation:none}}
+/* v1.0.48 — mobile: nome articolo accanto al progressivo, Natalia più grande, prezzi vicini, data acquisto nascosta */
+@media (max-width:720px){
+  .trow{grid-template-columns:auto auto 1fr auto;grid-template-areas:"nr art art pz" "prof ven ven rb" "ord ord ord co" "asin asin asin co" "info tipo agg stato" "avv avv avv avv";gap:3px 8px;align-items:center}
+  .trow > :nth-child(2){display:none!important}
+  .trow > :nth-child(1){grid-area:nr;justify-self:start;align-self:start;font-size:13px}
+  .trow > :nth-child(4){grid-area:art;justify-self:start;align-self:start;margin-left:0;padding-left:0;font-size:16px;font-weight:800}
+  .trow > :nth-child(3){grid-area:prof;justify-self:start;align-self:start;margin-top:-4px}
+  .trow > :nth-child(3) .pbadge{font-size:14px;padding:3px 10px}
+  .trow > :nth-child(5){grid-area:ven;justify-self:start;align-self:start;margin-top:-2px;font-size:13px}
+  .trow > :nth-child(10){grid-area:rb;justify-self:end;align-self:start;line-height:1.1;margin-top:-2px}
+  .trow > :nth-child(9){line-height:1.1}
+  .trow > :nth-child(11){line-height:1.1;margin-top:-2px}
+  .trow > :nth-child(8){justify-self:start;margin-left:-4px}
+}
+/* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
+.toprow .srow{align-items:center}
+.toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
 .rbot .nbg{font-size:40px;letter-spacing:8px;font-weight:900}
 
 `;
@@ -1183,7 +1256,8 @@ ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const linkBlock = x.stato === 'Attesa Rimborso' ? linkBlockFull : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -1384,7 +1458,7 @@ ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
         const blink = x.stato === 'Da recensire' && scaduto(x, s.cfg) ? ' blink' : '';
         const pc = PROF_COL[x.amazon] || '#93a9c4';
         const tipo = x.tipo ? '<span class="tpill" style="background:' + (TIPO_COL[x.tipo] || '#22d3ee') + '">' + esc(x.tipo) + '</span>' : '';
-        return '<div class="trow' + (i % 2 ? ' alt' : '') + '" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
+        return '<div class="trow' + (i % 2 ? ' alt' : '') + (scaduto(x, s.cfg) ? ' due' : '') + '" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
           '<span class="c nr">#' + esc(x.nr) + '</span>' +
           '<span class="c">' + esc(dS(x.data)) + '</span>' +
           '<span class="c">' + (x.amazon ? '<span class="pbadge" style="background:' + pc + '">' + esc(x.amazon) + '</span>' : '') + '</span>' +
@@ -1427,7 +1501,7 @@ ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
         body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
             '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
-            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
+            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? '<span class="fmarq"><span class="ftrk">Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') + '</span></span>' : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
           '</div></div>' +
           '<div class="list"></div>';
