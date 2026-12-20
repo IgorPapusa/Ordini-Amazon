@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.51';
+  const VERSIONE = '1.0.53';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -664,10 +664,36 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(13){grid-area:agg;justify-self:end;white-space:nowrap;font-size:12px;color:#93a9c4}
   .trow > :nth-child(4){font-style:italic;font-weight:700;letter-spacing:.3px;font-size:15px}
 }
+/* v1.0.52 — data aggiornamento visibile a destra della tipologia */
+@media (max-width:720px){
+  .trow{grid-template-columns:auto auto minmax(0,1fr) auto}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start;margin-left:0;font-size:11px;padding:3px 9px}
+  .trow > :nth-child(13){grid-area:agg;justify-self:start;white-space:nowrap;font-size:11px;margin-left:2px}
+}
+/* v1.0.53 — desktop: intestazioni più piccole; riepilogo con casella note uguale al link e 4 pulsanti in 2x2 */
+@media (min-width:721px){
+  .thead{font-size:11px!important;letter-spacing:.5px!important}
+  .thead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rbot .notebox{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px;grid-template-rows:40px 40px;gap:6px;align-items:stretch}
+  .rbot .notebox .linkbox,.rbot .notebox .nrow{display:contents}
+  .rbot .notebox > :not(.linkbox):not(.nrow){grid-column:1/-1}
+  .rbot .notebox .linkbox .inp{grid-column:1;grid-row:1;width:100%;box-sizing:border-box;height:40px!important;min-height:40px!important;max-height:40px!important;padding:6px 12px}
+  .rbot .notebox .nwrap{grid-column:1;grid-row:2;min-width:0;position:relative}
+  .rbot .notebox .nwrap textarea{width:100%;box-sizing:border-box;height:40px!important;min-height:40px!important;max-height:40px!important;padding:6px 12px;resize:none;overflow:hidden;font-size:14px;line-height:1.3}
+  .rbot .notebox .lkb{grid-column:2;grid-row:1}
+  .rbot .notebox .fsb{grid-column:3;grid-row:1}
+  .rbot .notebox .vdb{grid-column:2;grid-row:2}
+  .rbot .notebox .sv{grid-column:3;grid-row:2}
+  .rbot .notebox .lkb,.rbot .notebox .fsb,.rbot .notebox .vdb,.rbot .notebox .sv{width:100%;height:40px!important;min-height:40px!important;max-height:40px!important;box-sizing:border-box;margin:0;padding:4px 6px;font-size:12px;line-height:1.1;font-weight:800;white-space:normal;border:0;border-radius:12px;cursor:pointer}
+  .rbot .notebox .lkb{background:#38bdf8;color:#06202a}
+  .rbot .notebox .fsb{background:#c4b5fd;color:#1e1b4b}
+  .rbot .notebox .vdb{background:#86efac;color:#052e16}
+  .rbot .notebox .sv{background:#fb923c;color:#1b1206}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
-.rbot .nbg{font-size:40px;letter-spacing:8px;font-weight:900}
+.rbot .nbg{font-size:26px;letter-spacing:4px;font-weight:900}
 
 `;
 
@@ -1228,10 +1254,10 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       let t, c, late = false;
       if (sc.tipo === 'cal') {
         const d = diffDays(today, sc.data);
-        if (d > 0) { t = 'Da recensire tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#fb923c'; }
+        if (d > 0) { t = 'Da recensire tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#c084fc'; }
         else { t = 'Scrivi la recensione: scaduto'; c = '#f87171'; late = true; }
       } else {
-        if (sc.data > today) { const d = bizBetween(today, sc.data); t = 'Sollecito tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#facc15'; }
+        if (sc.data > today) { const d = bizBetween(today, sc.data); t = 'Sollecito tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#c084fc'; }
         else { t = 'Sollecita ora'; c = '#f87171'; late = true; }
       }
       return '<span class="cd' + (late ? ' blink' : '') + '" style="--c:' + c + '">' + esc(t) + '</span>';
@@ -1271,8 +1297,8 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const rows = rowList.map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
-      const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
+      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
       const linkBlock = x.stato === 'Attesa Rimborso' ? linkBlockFull : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
@@ -1297,7 +1323,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         '<div class="rplats">' + plat('amazon', 'Amazon', ICO_A) + plat('telegram', 'Telegram', ICO_T) + plat('paypal', 'PayPal', ICO_P) + '</div>' +
         '<div class="sum">' + rows + '</div>' +
         '<div class="rbot">' +
-          '<div class="notebox">' + linkBlock + '<div class="nrow"><div class="nwrap"><textarea class="inp nta" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><span class="nbg">Note</span></div><button class="nsave" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
+          '<div class="notebox">' + linkBlock + '<div class="nrow"><div class="nwrap"><textarea class="inp nta" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><span class="nbg">Note</span></div><button class="nsave sv" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
           '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
@@ -1460,7 +1486,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       if (!list.length) out += '<div class="empty">Nessun ordine. Tocca “Nuovo ordine” per iniziare.</div>';
       const dS = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '–';
       if (list.length) {
-        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['', 'Pagato', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', 'Riepilogo']];
+        const HD = [['nr', 'NR'], ['data', 'Data'], ['profilo', 'Profilo'], ['articolo', 'Articolo'], ['venditore', 'Venditore'], ['ordine', 'N. ordine'], ['asin', 'ASIN'], ['tipo', 'Tipo'], ['prezzo', 'Prezzo', 'r'], ['rimborso', 'Rimborso', 'r'], ['', 'Pagato', 'r'], ['stato', 'Stato'], ['agg', 'Agg.'], ['', 'Avviso'], ['', 'Info']];
         out += '<div class="thead">' + HD.map(([k, l, c]) => {
           const hc = ' style="color:' + (HCOL[l] || '#93a9c4') + '"';
           if (!l) return '<span></span>';
