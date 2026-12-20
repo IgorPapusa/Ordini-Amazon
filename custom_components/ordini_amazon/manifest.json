@@ -7,5 +7,9 @@
   "documentation": "https://github.com/IgorPapusa/Ordini-Amazon",
   "iot_class": "local_push",
   "config_flow": false,
+<<<<<<< HEAD
+  "version": "1.0.48"
+=======
   "version": "1.0.47"
+>>>>>>> aa0d339de146fb16461e13a05da95ca0b3651b81
 }
