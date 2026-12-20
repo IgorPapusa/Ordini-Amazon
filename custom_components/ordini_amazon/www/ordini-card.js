@@ -1,7 +1,3 @@
-// igor-ordini-card — registro ordini Amazon (wizard 11 passi, riepilogo, elimina, carica foto)
-// API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
-//      GET/POST ordini_amazon/impostazioni
-(() => {
   const VERSIONE = '1.0.48';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
@@ -1517,3 +1513,4 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   window.customCards = window.customCards || [];
   window.customCards.push({ type: 'igor-ordini-card', name: 'Ordini Amazon', description: 'Registro ordini Amazon con inserimento guidato a passi' });
 })();
+>>>>>>> 824458320e9c7fb8fc4ecf99d449d79166b06f75
