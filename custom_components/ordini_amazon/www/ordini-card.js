@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.53';
+  const VERSIONE = '1.0.54';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -690,6 +690,28 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .rbot .notebox .vdb{background:#86efac;color:#052e16}
   .rbot .notebox .sv{background:#fb923c;color:#1b1206}
 }
+/* v1.0.54 — etichette brevi su mobile; riga Review vicino alla "i"; mobile: popup scorrevole e casella link leggibile; desktop: 3 pulsanti in una riga */
+.bs{display:none}
+@media (max-width:720px){
+  .bl{display:inline}
+  .bs{display:none}
+  .trow > :nth-child(8),.trow > :nth-child(15){padding:0!important;margin:0!important}
+  .trow > :nth-child(13){justify-self:end}
+  .rbot .bl{display:none}
+  .rbot .bs{display:inline}
+  .ov.full{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+  .full-dlg{overflow-y:auto!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 16px)}
+  .rbot .linkbox{flex-wrap:wrap;gap:6px}
+  .rbot .linkbox .inp{flex:1 1 100%;width:100%;height:40px!important;min-height:40px!important;max-height:40px!important;font-size:14px;padding:6px 12px}
+  .rbot .linkbox .nsave{flex:1 1 0;height:36px!important;min-height:36px;width:auto;min-width:0;font-size:12px;line-height:1.1;white-space:normal;padding:2px 6px}
+  .rbot .nrow textarea{height:64px!important;min-height:64px!important;max-height:64px!important}
+  .rcol .rrow3.r3 button{font-size:11px;line-height:1.15;white-space:normal;padding:2px 4px;height:44px}
+}
+@media (min-width:721px){
+  .rbot .rcol{display:flex;flex-direction:column;gap:6px}
+  .rbot .rcol .rrow3.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .rbot .rcol .rrow3 button{height:40px!important;min-height:40px!important;max-height:40px!important;margin:0}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -1298,7 +1320,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</span><span class="bs">Link</span>' + '</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</span><span class="bs">Screenshot</span>' + '</button>' + vedi + '</div>' + fotoHint;
       const linkBlock = x.stato === 'Attesa Rimborso' ? linkBlockFull : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
@@ -1324,7 +1346,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         '<div class="sum">' + rows + '</div>' +
         '<div class="rbot">' +
           '<div class="notebox">' + linkBlock + '<div class="nrow"><div class="nwrap"><textarea class="inp nta" data-k="note-edit" rows="1">' + esc(x.note || '') + '</textarea><span class="nbg">Note</span></div><button class="nsave sv" data-a="salva-note" data-v="' + esc(x.nr) + '">Salva note</button></div></div>' +
-          '<div class="rcol">' + advBtn + '<div class="rrow">' + modBtn + modOrd + '</div>' +
+          '<div class="rcol"><div class="rrow3 r3">' + advBtn + modBtn + modOrd + '</div>' +
             '<div class="rrow3 r2">' + delBtn + '<button class="g" data-a="rec-close">Chiudi</button></div></div>' +
         '</div>' +
       '</div></div>';
