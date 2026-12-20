@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.50';
+  const VERSIONE = '1.0.51';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -657,6 +657,13 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(8){grid-area:tipo;justify-self:start;margin-left:-6px}
   .trow > :nth-child(12){grid-area:stato;justify-self:end}
 }
+/* v1.0.51 — tipologia accanto alla "i", data non sovrapposta, progressivo più alto, articolo in corsivo */
+@media (max-width:720px){
+  .trow > :nth-child(1){position:relative;top:-4px}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start;margin-left:0;white-space:nowrap;position:relative;z-index:1}
+  .trow > :nth-child(13){grid-area:agg;justify-self:end;white-space:nowrap;font-size:12px;color:#93a9c4}
+  .trow > :nth-child(4){font-style:italic;font-weight:700;letter-spacing:.3px;font-size:15px}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -1224,7 +1231,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         if (d > 0) { t = 'Da recensire tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#fb923c'; }
         else { t = 'Scrivi la recensione: scaduto'; c = '#f87171'; late = true; }
       } else {
-        if (sc.data > today) { const d = bizBetween(today, sc.data); t = 'Sollecito tra ' + d + (d === 1 ? ' giorno lavorativo' : ' giorni lavorativi'); c = '#facc15'; }
+        if (sc.data > today) { const d = bizBetween(today, sc.data); t = 'Sollecito tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#facc15'; }
         else { t = 'Sollecita ora'; c = '#f87171'; late = true; }
       }
       return '<span class="cd' + (late ? ' blink' : '') + '" style="--c:' + c + '">' + esc(t) + '</span>';
