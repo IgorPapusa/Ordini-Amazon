@@ -571,13 +571,36 @@ ha-card{overflow-x:clip}
 ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
 
 /* v1.0.41 */
-.thead{font-size:14px;letter-spacing:.2px}
+.thead{font-size:16px;letter-spacing:.2px}
 .rhead{display:flex;align-items:center;gap:12px}
 .rhead .rtitle{flex:1;min-width:0}
 .rhead .dtile{width:50%;flex:none;margin:0}
 @media (max-width:720px){.rhead{flex-direction:column;align-items:stretch}.rhead .dtile{width:100%}}
 .toprow .srow .fbtn{height:auto!important;max-height:none!important;overflow:visible!important;min-height:100%}
 .toprow .srow .fdd{height:auto}
+
+/* v1.0.43 */
+/* riepilogo più in basso: la parte alta non è tagliata dalla barra di stato */
+.ov.full{padding-top:calc(env(safe-area-inset-top,0px) + 40px);overscroll-behavior:contain}
+/* niente pull-to-refresh del browser/app quando si trascina il riepilogo verso il basso */
+.full-dlg{overscroll-behavior:contain;overscroll-behavior-y:contain}
+/* filtri: tutti quelli attivi visibili */
+.toprow .srow .fbtn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.fpill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid var(--c);color:var(--c);background:rgba(255,255,255,.06);font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap}
+ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
+/* card mobile: prezzo rosso / rimborso verde / pagato arancio a destra, progressivo in alto a sinistra */
+@media (max-width:720px){
+  .trow{display:grid!important;grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"nr nr nr nr pz" "prof art art art rb" "ven ven data data co" "ord ord ord ord co" "asin asin asin asin co" "info tipo avv agg stato";gap:4px 8px;align-items:center}
+  .trow > :nth-child(2){grid-area:data;justify-self:end}
+  .trow > :nth-child(11){display:block!important;grid-area:co;justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(13){display:block!important;grid-area:agg;justify-self:end;font-size:12px}
+  .trow > :nth-child(15){grid-area:info;justify-self:start}
+  .trow > :nth-child(1){justify-self:start;font-size:12px}
+  .trow > :nth-child(3){justify-self:start}
+  .trow > :nth-child(9){justify-self:end;align-self:start}
+  .trow > :nth-child(10){justify-self:end;align-self:start;font-size:18px;font-weight:800}
+  .trow > :nth-child(14){justify-self:start}
+}
 .rbot .nbg{font-size:40px;letter-spacing:8px;font-weight:900}
 
 `;
@@ -1183,7 +1206,8 @@ ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
-      const linkBlock = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="nsave fotobtn" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</button>' + vedi + '</div>' + fotoHint;
+      const linkBlock = x.stato === 'Attesa Rimborso' ? linkBlockFull : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -1427,7 +1451,7 @@ ha-card.chiaro .fbtn{background:#ffffff;color:#0f1b2e}
         body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
             '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
-            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span style="color:' + STC[f] + '">' + esc(f) + '</span>').join(', ') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
+            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
           '</div></div>' +
           '<div class="list"></div>';
