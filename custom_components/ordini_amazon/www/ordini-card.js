@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.65';
+  const VERSIONE = '1.0.66';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -811,6 +811,13 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .toprow .srow .fbtn{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;align-items:center;gap:6px;padding:6px 12px!important;width:100%}
   .toprow .srow .fmarq{overflow:visible!important;height:auto!important;flex:1 1 auto;display:block}
   .toprow .srow .ftrk{position:static!important;transform:none!important;animation:none!important;display:inline-flex!important;flex-wrap:wrap;gap:6px;white-space:normal}
+}
+/* v1.0.66 — desktop: intestazioni su una barra distinta; filtri a capo allineati a sinistra; ricerca allineata ai filtri */
+@media (min-width:721px){
+  .thead{background:rgba(148,190,230,.10);border:1px solid rgba(148,190,230,.22);border-radius:10px;padding:6px 8px;margin:0 0 6px}
+  .toprow .srow .fbtn{justify-content:flex-start!important;align-items:flex-start!important;padding:8px 12px!important}
+  .toprow .srow .ftrk{justify-content:flex-start;align-items:center;width:100%}
+  .toprow .srow .search{margin-top:12px!important}
 }
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
