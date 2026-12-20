@@ -2,7 +2,11 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
+<<<<<<< HEAD
+  const VERSIONE = '1.0.48';
+=======
   const VERSIONE = '1.0.47';
+>>>>>>> aa0d339de146fb16461e13a05da95ca0b3651b81
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -630,6 +634,27 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
 @keyframes fscroll{from{transform:translateY(-50%) translateX(100cqw)}to{transform:translateY(-50%) translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.ftrk{animation:none;transform:translateY(-50%)}}
 .fbtn .car{flex:none}
+<<<<<<< HEAD
+/* v1.0.48 — bordo arancione lampeggiante quando un avviso è scaduto */
+.trow.due{outline:2px solid #fb923c;outline-offset:-2px;animation:dueBlink 1.4s ease-in-out infinite}
+@keyframes dueBlink{0%,100%{outline-color:#fb923c;box-shadow:0 0 0 rgba(251,146,60,0)}50%{outline-color:rgba(251,146,60,.25);box-shadow:0 0 16px rgba(251,146,60,.55)}}
+@media (prefers-reduced-motion:reduce){.trow.due{animation:none}}
+/* v1.0.48 — mobile: nome articolo accanto al progressivo, Natalia più grande, prezzi vicini, data acquisto nascosta */
+@media (max-width:720px){
+  .trow{grid-template-columns:auto auto 1fr auto;grid-template-areas:"nr art art pz" "prof ven ven rb" "ord ord ord co" "asin asin asin co" "info tipo agg stato" "avv avv avv avv";gap:3px 8px;align-items:center}
+  .trow > :nth-child(2){display:none!important}
+  .trow > :nth-child(1){grid-area:nr;justify-self:start;align-self:start;font-size:13px}
+  .trow > :nth-child(4){grid-area:art;justify-self:start;align-self:start;margin-left:0;padding-left:0;font-size:16px;font-weight:800}
+  .trow > :nth-child(3){grid-area:prof;justify-self:start;align-self:start;margin-top:-4px}
+  .trow > :nth-child(3) .pbadge{font-size:14px;padding:3px 10px}
+  .trow > :nth-child(5){grid-area:ven;justify-self:start;align-self:start;margin-top:-2px;font-size:13px}
+  .trow > :nth-child(10){grid-area:rb;justify-self:end;align-self:start;line-height:1.1;margin-top:-2px}
+  .trow > :nth-child(9){line-height:1.1}
+  .trow > :nth-child(11){line-height:1.1;margin-top:-2px}
+  .trow > :nth-child(8){justify-self:start;margin-left:-4px}
+}
+=======
+>>>>>>> aa0d339de146fb16461e13a05da95ca0b3651b81
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -1440,7 +1465,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         const blink = x.stato === 'Da recensire' && scaduto(x, s.cfg) ? ' blink' : '';
         const pc = PROF_COL[x.amazon] || '#93a9c4';
         const tipo = x.tipo ? '<span class="tpill" style="background:' + (TIPO_COL[x.tipo] || '#22d3ee') + '">' + esc(x.tipo) + '</span>' : '';
-        return '<div class="trow' + (i % 2 ? ' alt' : '') + '" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
+        return '<div class="trow' + (i % 2 ? ' alt' : '') + (scaduto(x, s.cfg) ? ' due' : '') + '" data-a="riepilogo" data-v="' + esc(x.nr) + '" style="--c:' + col + '">' +
           '<span class="c nr">#' + esc(x.nr) + '</span>' +
           '<span class="c">' + esc(dS(x.data)) + '</span>' +
           '<span class="c">' + (x.amazon ? '<span class="pbadge" style="background:' + pc + '">' + esc(x.amazon) + '</span>' : '') + '</span>' +
