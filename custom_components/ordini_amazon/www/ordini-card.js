@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.45';
+  const VERSIONE = '1.0.47';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -622,6 +622,17 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(14){grid-area:avv;justify-self:start}
   .trow > :nth-child(15){grid-area:info;justify-self:start}
 }
+/* v1.0.47 — pulsante filtri basso; filtri attivi che scorrono da destra a sinistra */
+.toprow .srow .fbtn{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:8px;height:46px!important;min-height:46px!important;max-height:46px!important;padding:0 12px 0 14px;overflow:hidden!important}
+.toprow .srow .fdd{height:auto}
+.fmarq{flex:1;min-width:0;height:100%;position:relative;overflow:hidden;container-type:inline-size;display:block}
+.ftrk{position:absolute;left:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;animation:fscroll 10s linear infinite;will-change:transform}
+@keyframes fscroll{from{transform:translateY(-50%) translateX(100cqw)}to{transform:translateY(-50%) translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ftrk{animation:none;transform:translateY(-50%)}}
+.fbtn .car{flex:none}
+/* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
+.toprow .srow{align-items:center}
+.toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
 .rbot .nbg{font-size:40px;letter-spacing:8px;font-weight:900}
 
 `;
@@ -1472,7 +1483,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
             '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
-            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? 'Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
+            '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? '<span class="fmarq"><span class="ftrk">Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') + '</span></span>' : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
           '</div></div>' +
           '<div class="list"></div>';
