@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.64';
+  const VERSIONE = '1.0.65';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -803,6 +803,14 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .ov:not(.full) .dlg p{font-size:16px}
   .ov:not(.full) .dlg .cdd{font-size:17px;padding:14px 16px}
   .ov:not(.full) .dlg small{font-size:14px}
+}
+/* v1.0.65 — desktop: ricerca più a sinistra; pulsante filtri largo con tutti i filtri attivi visibili (niente scorrimento) */
+@media (min-width:721px){
+  .toprow .srow{display:grid!important;grid-template-columns:minmax(0,420px) minmax(0,460px)!important;justify-content:start!important;gap:12px!important}
+  .toprow .srow .search{width:100%!important;max-width:420px}
+  .toprow .srow .fbtn{display:flex!important;flex-wrap:wrap!important;height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;align-items:center;gap:6px;padding:6px 12px!important;width:100%}
+  .toprow .srow .fmarq{overflow:visible!important;height:auto!important;flex:1 1 auto;display:block}
+  .toprow .srow .ftrk{position:static!important;transform:none!important;animation:none!important;display:inline-flex!important;flex-wrap:wrap;gap:6px;white-space:normal}
 }
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
