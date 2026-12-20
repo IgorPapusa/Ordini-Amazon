@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.62';
+  const VERSIONE = '1.0.63';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -785,6 +785,22 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(7){display:none!important}
   .trow > :nth-child(6){grid-area:ord;justify-self:start;align-self:center}
 }
+/* v1.0.63 — mobile: venditore a sinistra e più grande, sulla riga sotto il profilo; desktop: popup più grandi */
+@media (max-width:720px){
+  .trow{grid-template-columns:40px auto minmax(0,1fr) auto;grid-template-areas:"nr art art pz" "prof prof prof rb" "ven ven ven co" "ord ord ord avv" "info tipo agg stato"}
+  .trow > :nth-child(5){grid-area:ven;justify-self:start;align-self:center;font-size:14px;font-weight:700}
+}
+@media (min-width:721px){
+  .ov .dlg{max-width:min(640px,92vw)!important;width:min(640px,92vw)!important;padding:26px 28px!important;box-sizing:border-box}
+  .ov .dlg .q{font-size:26px!important}
+  .ov .dlg .lbl{font-size:14px}
+  .ov .dlg .inp{font-size:18px!important;padding:14px 16px!important}
+  .ov .dlg .btn{height:54px!important;font-size:17px!important}
+  .ov .dlg h2{font-size:28px!important}
+  .ov .dlg p{font-size:16px}
+  .ov .dlg .cdd{font-size:17px;padding:14px 16px}
+  .ov .dlg small{font-size:14px}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -1394,7 +1410,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const rows = rowList.filter(([k]) => !(window.matchMedia('(max-width:720px)').matches && k === 'Stato')).map(([k, v], i) => '<div' + (i % 2 ? ' class="alt"' : '') + '><span style="color:' + (RCOL[k] || '#93a9c4') + '">' + esc(k) + '</span><b>' + cellHtml(k, v, x.nr) + '</b></div>').join('');
       const editingLink = this._linkEdit === x.nr;
       const fotoHint = '';
-      const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
+      const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi screenshot</button>' : '';
       const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</span><span class="bs">Link</span>' + '</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</span><span class="bs">Screenshot</span>' + '</button>' + vedi + '</div>' + fotoHint;
       const mobLink = window.matchMedia('(max-width:720px)').matches;
       const linkBlockM = '<div class="linkbox"><button class="nsave lkb" data-a="link-pop" data-v="' + esc(x.nr) + '">Link</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>';
