@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.59';
+  const VERSIONE = '1.0.60';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -772,6 +772,19 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(14){grid-area:avv;justify-self:end;text-align:right;align-self:center}
   .trow > :nth-child(8),.trow > :nth-child(15),.trow > :nth-child(13),.trow > :nth-child(12){align-self:center}
 }
+/* v1.0.60 — desktop: Vedi e Salva note invertiti; pulsante Passa pulsa il testo; card mobile senza ASIN, ordine nella riga dell'ASIN */
+.dnext.pulse{animation:txtPulse 1s ease-in-out infinite}
+@keyframes txtPulse{0%,100%{color:#0f1b2e}50%{color:#ffffff}}
+@media (prefers-reduced-motion:reduce){.dnext.pulse{animation:none}}
+@media (min-width:721px){
+  .rbot .notebox .sv{grid-column:2;grid-row:2}
+  .rbot .notebox .vdb{grid-column:3;grid-row:2}
+}
+@media (max-width:720px){
+  .trow{grid-template-columns:40px auto minmax(0,1fr) auto;grid-template-areas:"nr art art pz" "prof prof ven rb" ". . . co" "ord ord ord avv" "info tipo agg stato"}
+  .trow > :nth-child(7){display:none!important}
+  .trow > :nth-child(6){grid-area:ord;justify-self:start;align-self:center}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -1083,7 +1096,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
       if (!link) return;
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link, stato: x.stato === 'Recensione scritta' ? 'Attesa Rimborso' : x.stato })); this._linkEdit = null; this._linkPop = null; await this._load(); }
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; this._linkPop = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
@@ -1393,8 +1406,9 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const next = idx >= 0 && idx < SEQ.length - 1 ? SEQ[idx + 1] : null;
       const advAsk = this._advOk === x.nr;
       const advCol = STC[next] || '#6ed3a0';
-      const advStyle = advAsk ? '' : ' style="background:linear-gradient(' + advCol + ',' + advCol + ') left center / 0% 100% no-repeat,#6ed3a0;animation:' + ((this._sweepTok || 0) % 2 ? 'wipeA' : 'wipeB') + ' .6s ease-out forwards"';
-      const advBtn = next ? '<button class="dnext' + (advAsk ? ' ask' : '') + '"' + advStyle + ' data-a="advance" data-v="' + esc(x.nr) + '">' + (advAsk ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
+      const pulseAdv = x.stato === 'Recensione scritta' && hasLink;
+      const advStyle = (advAsk || pulseAdv) ? '' : ' style="background:linear-gradient(' + advCol + ',' + advCol + ') left center / 0% 100% no-repeat,#6ed3a0;animation:' + ((this._sweepTok || 0) % 2 ? 'wipeA' : 'wipeB') + ' .6s ease-out forwards"';
+      const advBtn = next ? '<button class="dnext' + (advAsk ? ' ask' : '') + (pulseAdv ? ' pulse' : '') + '"' + advStyle + ' data-a="advance" data-v="' + esc(x.nr) + '">' + (advAsk ? 'Conferma: passa a ' : 'Passa a ') + esc(next) + ' →</button>' : '';
       const modBtn = '<button class="dnext dnmod" data-a="stato-pop" data-v="' + esc(x.nr) + '">Modifica stato</button>';
       const askDel = this._confirmDel === x.nr;
       const flashDel = this._delFlash === x.nr;
