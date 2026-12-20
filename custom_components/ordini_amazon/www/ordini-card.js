@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.54';
+  const VERSIONE = '1.0.55';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -712,6 +712,38 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .rbot .rcol .rrow3.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .rbot .rcol .rrow3 button{height:40px!important;min-height:40px!important;max-height:40px!important;margin:0}
 }
+/* v1.0.55 — popup link (mobile), riepilogo mobile fisso senza scroll, desktop: info centrato, colonna più stretta, importi più grandi */
+.lpop{position:fixed;inset:0;z-index:50;background:rgba(3,10,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.lpbox{width:100%;max-width:420px;background:#14243a;border:1px solid rgba(148,190,230,.25);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.lptitle{font-weight:800;font-size:14px;color:#e8f1fb}
+.lpbox .inp{width:100%;box-sizing:border-box;height:44px;padding:8px 12px;font-size:14px}
+.lpbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lpbtns .nsave,.lpbtns .g{width:100%;height:42px;border-radius:12px;font-size:13px;font-weight:800;border:0;margin:0}
+.lpbtns .lkb{background:#38bdf8;color:#06202a}
+.lpbtns .g{background:#1e293b;color:#cbd5e1}
+@media (max-width:720px){
+  .ov.full{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+  .full-dlg{height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);max-height:none;overflow:hidden!important;display:flex;flex-direction:column;padding:8px 10px 6px;box-sizing:border-box}
+  .full-dlg .top{margin-bottom:0}
+  .full-dlg .dcard{padding:6px 10px;margin-bottom:4px}
+  .full-dlg .dcard .q{font-size:15px;margin:2px 0}
+  .full-dlg .dtile div{padding:3px 6px}
+  .full-dlg .rplats{margin:1px 0 2px}
+  .full-dlg .alert{padding:4px 8px;margin:0 0 4px;font-size:11px}
+  .full-dlg .sum{flex:1 1 auto;min-height:0;overflow:hidden}
+  .full-dlg .sum div{padding:2px 8px!important;font-size:12px}
+  .full-dlg .sum b{font-size:12px}
+  .full-dlg .rbot{flex:none;margin-top:4px}
+  .rbot .linkbox .nsave{height:38px!important}
+  .rbot .nrow textarea{height:60px!important;min-height:60px!important;max-height:60px!important}
+  .rcol .rrow3 button{height:40px!important;min-height:40px!important;max-height:40px!important}
+  .full-dlg .rbot .rcol{gap:4px}
+}
+@media (min-width:721px){
+  .thead,.trow{grid-template-columns:52px 76px 86px minmax(110px,2fr) minmax(80px,1.1fr) minmax(110px,1.5fr) minmax(100px,1.2fr) 106px 76px 82px 74px 148px 82px minmax(130px,1.4fr) 68px}
+  .trow .c:has(.ibtn){display:flex;align-items:center;justify-content:center;padding:0!important}
+  .full-dlg .dtile b{font-size:19px!important}
+}
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
 .toprow .srow .search{align-self:center;height:46px;min-height:46px;max-height:46px;box-sizing:border-box}
@@ -874,6 +906,8 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         try { localStorage.setItem('ordini_amazon_filtri', JSON.stringify(this._s.filters)); } catch (e) {}
         this._s.limit = 15; this._render();
       }
+      else if (a === 'link-pop') { this._linkPop = Number(v); this._render(); }
+      else if (a === 'link-close') { this._linkPop = null; this._render(); }
       else if (a === 'salva-link') this._salvaLink(Number(v));
       else if (a === 'foto-upload') this._fotoUpload(Number(v));
       else if (a === 'foto-view') this._fotoVedi(Number(v));
@@ -1021,7 +1055,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
       if (!link) return;
       this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; await this._load(); }
+      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; this._linkPop = null; await this._load(); }
       catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
       this._busy = false;
     }
@@ -1321,7 +1355,10 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const fotoHint = '';
       const vedi = x.foto_file ? '<button class="nsave fotobtn vdb" data-a="foto-view" data-v="' + esc(x.nr) + '">Vedi</button>' : '';
       const linkBlockFull = '<div class="linkbox"><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</span><span class="bs">Link</span>' + '</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">' + '<span class="bl">' + (x.foto_file ? 'Aggiorna screenshot' : 'Screenshot') + '</span><span class="bs">Screenshot</span>' + '</button>' + vedi + '</div>' + fotoHint;
-      const linkBlock = x.stato === 'Attesa Rimborso' ? linkBlockFull : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
+      const mobLink = window.matchMedia('(max-width:720px)').matches;
+      const linkBlockM = '<div class="linkbox"><button class="nsave lkb" data-a="link-pop" data-v="' + esc(x.nr) + '">Link</button><button class="nsave fotobtn fsb" data-a="foto-upload" data-v="' + esc(x.nr) + '">Screenshot</button>' + vedi + '</div>';
+      const lp = this._linkPop === x.nr ? '<div class="lpop"><div class="lpbox"><div class="lptitle">Link recensione</div><input class="inp" data-k="rec-link" type="text" value="' + esc(hasLink ? '' : recUrl) + '" placeholder="' + (hasLink ? 'Link già salvato: incolla il nuovo per aggiornarlo' : 'Incolla il link della recensione') + '"><div class="lpbtns"><button class="nsave lkb" data-a="salva-link" data-v="' + esc(x.nr) + '">' + (hasLink ? 'Aggiorna Link' : 'Salva link') + '</button><button class="g" data-a="link-close">Annulla</button></div></div></div>' : '';
+      const linkBlock = x.stato === 'Attesa Rimborso' ? (mobLink ? linkBlockM : linkBlockFull) : (x.foto_file ? '<div class="linkbox">' + vedi + '</div>' : '');
       const sc = scadenza(x, this._s.cfg);
       const warn = sc && scaduto(x, this._s.cfg) ? '<div class="alert' + (sc.tipo === 'lav' ? ' rimb' : '') + '">' + (sc.tipo === 'lav' ? 'Attesa rimborso scaduta: sollecita.' : 'Da recensire: scrivi la recensione, sono passati ' + sc.giorni + ' giorni.') + '</div>' : '';
       const idx = SEQ.indexOf(x.stato);
@@ -1335,7 +1372,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       const flashDel = this._delFlash === x.nr;
       const delBtn = '<button class="d' + (flashDel ? ' warn' : '') + (askDel ? ' ask' : '') + '" data-a="delete" data-v="' + esc(x.nr) + '">' + (askDel ? 'Confermi eliminazione?' : 'Elimina ordine') + '</button>';
       const modOrd = '<button class="dnext dnedit" data-a="edit" data-v="' + esc(x.nr) + '">Modifica ordine</button>';
-      return '<div class="ov full"><div class="dlg full-dlg">' +
+      return '<div class="ov full">' + lp + '<div class="dlg full-dlg">' +
         '<div class="top"><span>Riepilogo #' + esc(x.nr) + '</span><button class="x rx" data-a="rec-close">✕</button></div>' +
         '<div class="dcard rhead" style="--c:' + col + '"><div class="rtitle"><div class="q" style="font-size:18px;margin:6px 0">' + esc(x.articolo || '') + '</div>' +
           '<div style="font-size:13px;color:#93a9c4">' + esc(x.venditore || '') + ' · <span class="st" style="--c:' + col + '">' + esc(x.stato || '–') + '</span> ' + this._cd(x) + '</div></div>' +
