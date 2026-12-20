@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.49';
+  const VERSIONE = '1.0.50';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -647,6 +647,15 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(9){line-height:1.1}
   .trow > :nth-child(11){line-height:1.1;margin-top:-2px}
   .trow > :nth-child(8){justify-self:start;margin-left:-4px}
+}
+/* v1.0.50 — mobile compatto: avviso sopra lo stato, nome articolo su una riga, tipologia vicino alla "i" */
+@media (max-width:720px){
+  .trow{grid-template-columns:auto auto 1fr auto;grid-template-areas:"nr art art pz" "prof ven ven rb" "ord ord ord co" "asin asin asin avv" "info tipo agg stato";gap:2px 4px;align-items:center}
+  .trow > :nth-child(4){grid-area:art;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;font-size:15px;font-weight:800}
+  .trow > :nth-child(14){grid-area:avv;justify-self:end;text-align:right;font-size:11px;line-height:1.2;max-width:100%}
+  .trow > :nth-child(14) .cd{white-space:normal;text-align:right}
+  .trow > :nth-child(8){grid-area:tipo;justify-self:start;margin-left:-6px}
+  .trow > :nth-child(12){grid-area:stato;justify-self:end}
 }
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}

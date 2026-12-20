@@ -185,6 +185,9 @@ class OrdiniSalvaView(HomeAssistantView):
             return self.json_message("JSON non valido", status_code=400)
         if not isinstance(ordine, dict) or not ordine.get("nr"):
             return self.json_message("campo nr obbligatorio", status_code=400)
+        if isinstance(ordine.get("articolo"), str):
+            art = ordine["articolo"].strip()
+            ordine["articolo"] = art[:1].upper() + art[1:]
 
         _, path = _paths(hass)
         async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
