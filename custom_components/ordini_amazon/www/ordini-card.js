@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.60';
+  const VERSIONE = '1.0.62';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -921,7 +921,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       else if (a === 'close') this._closeAll();
       else if (a === 'back') { this._keepStep(); if (this._w.i > 0) { this._w.i--; this._w.err = ''; this._render(); } }
       else if (a === 'next') this._next();
-      else if (a === 'save') this._saveClick('wiz', () => this._save());
+      else if (a === 'save') { this._keepStep(); this._saveClick('wiz', () => this._save()); }
       else if (a === 'pick' || a === 'tog') {
         this._keepStep();
         const [k, val] = v.split('|');
@@ -1338,7 +1338,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       this._busy = true; w.err = ''; this._render();
       try {
         await this._hass.callApi('POST', 'ordini_amazon/salva', d);
-        this._w = null; this._ok = d; await this._load();
+        const wasEdit = !!w.edit; this._w = null; this._ok = Object.assign({}, d, { _upd: wasEdit }); await this._load();
         clearTimeout(this._okT);
         this._okT = setTimeout(() => { this._ok = null; this._render(); }, 4000);
       } catch (e) { w.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._busy = false; this._render(); return; }
@@ -1522,7 +1522,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       if (this._ok) {
         const d = this._ok;
         return '<div class="ov"><div class="dlg"><div class="okw"><div class="ck"><ha-icon icon="mdi:check-bold"></ha-icon></div>' +
-          '<h2>Ordine registrato!</h2><p>N. <b>' + d.nr + '</b> · ' + esc(d.articolo) + '<br><span style="color:#93a9c4">' + esc(d.ordine) + '</span></p></div>' +
+          '<h2>' + (d._upd ? 'Ordine aggiornato!' : 'Ordine registrato!') + '</h2><p>N. <b>' + d.nr + '</b> · ' + esc(d.articolo) + '<br><span style="color:#93a9c4">' + esc(d.ordine) + '</span></p></div>' +
           '<div class="btns"><button class="btn g" data-a="close">Chiudi</button><button class="btn p" data-a="again">Nuovo ordine</button></div></div></div>';
       }
       const w = this._w; if (!w) return '';
@@ -1542,7 +1542,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       } else {
         const st = STEPS[i];
         inner = '<div class="top"><span>Passo ' + (i + 1) + ' di ' + n + '</span><button class="x" data-a="close">✕</button></div>' +
-          '<div class="bar"><i style="width:' + Math.round(i / n * 100) + '%"></i></div><div class="q">' + esc(st.l) + (st.o ? ' <small style="font-weight:600;color:#93a9c4">(facoltativo)</small>' : '') + '</div>' +
+          '<div class="bar"><i style="width:' + Math.round(i / n * 100) + '%"></i></div><div class="q">' + esc(st.l).replace('da recensire', '<span style="color:#fb923c">da recensire</span>') + (st.o ? ' <small style="font-weight:600;color:#93a9c4">(facoltativo)</small>' : '') + '</div>' +
           this._wizardStep(st, w) +
           (st.hint ? '<div class="hint">' + esc(st.hint) + '</div>' : '') +
           (w.err ? '<div class="err">' + esc(w.err) + '</div>' : '') +
