@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.56';
+  const VERSIONE = '1.0.57';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -756,6 +756,14 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .trow > :nth-child(5){grid-area:ven}
   .trow > :nth-child(15){grid-area:info;justify-self:center}
   .trow > :nth-child(8){grid-area:tipo;justify-self:start}
+}
+/* v1.0.57 — mobile riepilogo: note più alte con Salva note alla stessa altezza; più spazio profili→data; righe dei dettagli font +1 */
+@media (max-width:720px){
+  .full-dlg .rbot .nrow textarea{height:76px!important;min-height:76px!important;max-height:76px!important}
+  .full-dlg .rbot .nrow .nsave{height:76px!important;min-height:76px!important;max-height:76px!important;align-self:stretch;margin:0}
+  .full-dlg .rplats{margin:6px 0 8px}
+  .full-dlg .sum div{padding:4px 8px!important;font-size:13px!important}
+  .full-dlg .sum b{font-size:13px!important}
 }
 /* v1.0.46 — casella ricerca compatta (non si allunga con il pulsante filtri) */
 .toprow .srow{align-items:center}
