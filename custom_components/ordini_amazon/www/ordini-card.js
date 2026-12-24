@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.72';
+  const VERSIONE = '1.0.75';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -824,7 +824,16 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .ov:not(.full) .dlg .cdd{font-size:17px;padding:14px 16px}
   .ov:not(.full) .dlg small{font-size:14px}
 }
-/* v1.0.72 */
+/* v1.0.73 */
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pdel{height:34px;padding:0 12px;font-size:12px;color:#fca5a5}
+@media (min-width:721px){
+  .toprow .srow{grid-template-columns:minmax(0,240px) minmax(0,1fr) minmax(0,440px)!important;justify-content:stretch!important}
+}
+.clk b{color:#fbbf24;text-shadow:0 0 12px rgba(251,191,36,.35)}
+.clk span{color:#fcd34d}
+ha-card.chiaro .clk b{color:#b45309;text-shadow:none}
+ha-card.chiaro .clk span{color:#92400e}
 .pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .prow{border:1px solid rgba(148,190,230,.2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .pname{font-weight:800;font-size:15px}
@@ -984,9 +993,10 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       }
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
-      if (a === 'prof-open') { this._prof = true; this._render(); return; }
+      if (a === 'prof-open') { this._prof = true; this._loadProf(); this._render(); return; }
       if (a === 'prof-close') { this._prof = null; this._render(); return; }
       if (a === 'prof-add') { this._saveProfInputs(); const n = ((this._r.querySelector('[data-k="prof-new"]') || {}).value || '').trim(); if (n) this._profList().push({ nome: n, amazon: '', paypal: '' }); this._saveProf(); this._render(); return; }
+      if (a === 'prof-del') { this._saveProfInputs(); this._profList().splice(+v, 1); this._saveProf(); this._render(); return; }
       if (a === 'prof-save') { this._saveProfInputs(); this._prof = null; this._render(); return; }
       if (a === 'copy') { this._copia(v, t); return; }
       if (a === 'new') { this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._ok = null; this._render(); }
@@ -1446,18 +1456,38 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         setTimeout(() => URL.revokeObjectURL(url), 3000);
       } catch (e) { alert('Esportazione non riuscita: ' + e.message); }
     }
+    _profDefault() {
+      return ['Natalia', 'Mariana', 'Zinaida', 'Ivano'].map(n => ({ nome: n, amazon: '', paypal: '' }));
+    }
+
     _profList() {
-      if (!this._profArr) {
-        let arr = null;
-        try { arr = JSON.parse(localStorage.getItem('ordini_amazon_profili') || 'null'); } catch (e) { arr = null; }
-        if (!Array.isArray(arr)) arr = ['Natalia', 'Mariana', 'Zinaida', 'Ivano'].map(n => ({ nome: n, amazon: '', paypal: '' }));
-        this._profArr = arr;
-      }
+      if (!this._profArr) this._profArr = this._profDefault();
       return this._profArr;
     }
 
+    _loadProf() {
+      if (this._profLoading || this._profLoaded) return;
+      this._profLoading = true;
+      this._hass.callApi('GET', 'ordini_amazon/profili')
+        .then(arr => {
+          if (Array.isArray(arr) && arr.length) { this._profArr = arr; return; }
+          // migrazione: profili salvati nel browser con la 1.0.72
+          let loc = null;
+          try { loc = JSON.parse(localStorage.getItem('ordini_amazon_profili') || 'null'); } catch (e) { loc = null; }
+          if (Array.isArray(loc) && loc.length) {
+            this._profArr = loc;
+            this._saveProf();
+            try { localStorage.removeItem('ordini_amazon_profili'); } catch (e) {}
+          } else {
+            this._profArr = this._profDefault();
+          }
+        })
+        .catch(err => { console.error('Profili non caricati', err); this._profArr = this._profArr || this._profDefault(); alert('Profili non caricati dal server: il backend non risponde. Riavvia Home Assistant.'); })
+        .finally(() => { this._profLoaded = true; this._profLoading = false; if (this._prof) this._render(); });
+    }
+
     _saveProf() {
-      try { localStorage.setItem('ordini_amazon_profili', JSON.stringify(this._profArr || [])); } catch (e) { /* memoria piena o non disponibile */ }
+      this._hass.callApi('POST', 'ordini_amazon/profili', this._profList()).catch(err => { console.error('Profili non salvati', err); alert('Profili NON salvati sul server. Controlla che Home Assistant sia stato riavviato con la versione 1.0.73 o successiva del backend.'); });
     }
 
     _saveProfInputs() {
@@ -1472,7 +1502,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
     _profDialog() {
       const list = this._profList();
       const rows = list.map((p, i) =>
-        '<div class="prow"><div class="pname">' + esc(p.nome) + '</div>' +
+        '<div class="prow"><div class="phead"><div class="pname">' + esc(p.nome) + '</div><button class="btn g pdel" data-a="prof-del" data-v="' + i + '">Elimina</button></div>' +
         '<label class="plab">Link profilo Amazon</label>' +
         '<div class="pline"><input class="inp" data-pf="' + i + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
         '<label class="plab">Email PayPal</label>' +

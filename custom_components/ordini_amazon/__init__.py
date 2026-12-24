@@ -41,6 +41,7 @@ CALENDAR = "calendar.ordini_amazon"
 DATA_DIR = "ordini_amazon"
 FILE_NAME = "ordini.json"
 SETTINGS_FILE = "impostazioni.json"
+PROFILI_FILE = "profili.json"
 LOCK_KEY = f"{DOMAIN}_lock"
 FOTO_MAX_BYTES = 8 * 1024 * 1024
 FOTO_EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
@@ -185,9 +186,6 @@ class OrdiniSalvaView(HomeAssistantView):
             return self.json_message("JSON non valido", status_code=400)
         if not isinstance(ordine, dict) or not ordine.get("nr"):
             return self.json_message("campo nr obbligatorio", status_code=400)
-        if isinstance(ordine.get("articolo"), str):
-            art = ordine["articolo"].strip()
-            ordine["articolo"] = art[:1].upper() + art[1:]
 
         _, path = _paths(hass)
         async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
@@ -518,6 +516,63 @@ class OrdiniEsportaView(HomeAssistantView):
         )
 
 
+def _profili_path(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path(DATA_DIR)) / PROFILI_FILE
+
+
+def _read_profili(path: Path) -> list:
+    if not path.exists():
+        return []
+    try:
+        with path.open(encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except ValueError:
+        _LOGGER.warning("profili.json non leggibile")
+        return []
+
+
+def _valida_profili(body) -> list:
+    if isinstance(body, dict):
+        body = body.get("profili")
+    if not isinstance(body, list) or len(body) > 200:
+        raise ValueError("elenco profili non valido")
+    out = []
+    for p in body:
+        if not isinstance(p, dict):
+            raise ValueError("profilo non valido")
+        nome = str(p.get("nome", "")).strip()[:60]
+        if not nome:
+            continue
+        out.append({
+            "nome": nome,
+            "amazon": str(p.get("amazon", "")).strip()[:500],
+            "paypal": str(p.get("paypal", "")).strip()[:200],
+        })
+    return out
+
+
+class ProfiliView(HomeAssistantView):
+    url = "/api/ordini_amazon/profili"
+    name = "api:ordini_amazon:profili"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        data = await hass.async_add_executor_job(_read_profili, _profili_path(hass))
+        return self.json(data)
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            nuovi = _valida_profili(await request.json())
+        except ValueError as err:
+            return self.json_message(str(err), status_code=400)
+        async with hass.data.setdefault(LOCK_KEY, asyncio.Lock()):
+            await hass.async_add_executor_job(_write, _profili_path(hass), nuovi)
+        return self.json(nuovi)
+
+
 class ImpostazioniView(HomeAssistantView):
     url = "/api/ordini_amazon/impostazioni"
     name = "api:ordini_amazon:impostazioni"
@@ -577,6 +632,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.http.register_view(OrdiniSalvaView())
     hass.http.register_view(OrdiniEliminaView())
     hass.http.register_view(ImpostazioniView())
+    hass.http.register_view(ProfiliView())
     hass.http.register_view(OrdiniEsportaView())
     hass.http.register_view(OrdiniFotoView())
     hass.http.register_view(OrdiniFotoGetView())
