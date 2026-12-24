@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.71';
+  const VERSIONE = '1.0.72';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -824,6 +824,20 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
   .ov:not(.full) .dlg .cdd{font-size:17px;padding:14px 16px}
   .ov:not(.full) .dlg small{font-size:14px}
 }
+/* v1.0.72 */
+.pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.prow{border:1px solid rgba(148,190,230,.2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.pname{font-weight:800;font-size:15px}
+.plab{font-size:12px;opacity:.75}
+.pline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.pline .pcopy{height:40px;padding:0 12px;white-space:nowrap}
+.pnew{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+@media (min-width:721px){
+  .toprow .srow{grid-template-columns:auto minmax(0,300px) minmax(0,460px)!important}
+}
+@media (max-width:720px){
+  .toprow .srow .pbtn{grid-column:1/-1}
+}
 /* v1.0.65 — desktop: ricerca più a sinistra; pulsante filtri largo con tutti i filtri attivi visibili (niente scorrimento) */
 @media (min-width:721px){
   .toprow .srow{display:grid!important;grid-template-columns:minmax(0,420px) minmax(0,460px)!important;justify-content:start!important;gap:12px!important}
@@ -970,6 +984,10 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       }
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
+      if (a === 'prof-open') { this._prof = true; this._render(); return; }
+      if (a === 'prof-close') { this._prof = null; this._render(); return; }
+      if (a === 'prof-add') { this._saveProfInputs(); const n = ((this._r.querySelector('[data-k="prof-new"]') || {}).value || '').trim(); if (n) this._profList().push({ nome: n, amazon: '', paypal: '' }); this._saveProf(); this._render(); return; }
+      if (a === 'prof-save') { this._saveProfInputs(); this._prof = null; this._render(); return; }
       if (a === 'copy') { this._copia(v, t); return; }
       if (a === 'new') { this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._ok = null; this._render(); }
       else if (a === 'close') this._closeAll();
@@ -1428,6 +1446,46 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         setTimeout(() => URL.revokeObjectURL(url), 3000);
       } catch (e) { alert('Esportazione non riuscita: ' + e.message); }
     }
+    _profList() {
+      if (!this._profArr) {
+        let arr = null;
+        try { arr = JSON.parse(localStorage.getItem('ordini_amazon_profili') || 'null'); } catch (e) { arr = null; }
+        if (!Array.isArray(arr)) arr = ['Natalia', 'Mariana', 'Zinaida', 'Ivano'].map(n => ({ nome: n, amazon: '', paypal: '' }));
+        this._profArr = arr;
+      }
+      return this._profArr;
+    }
+
+    _saveProf() {
+      try { localStorage.setItem('ordini_amazon_profili', JSON.stringify(this._profArr || [])); } catch (e) { /* memoria piena o non disponibile */ }
+    }
+
+    _saveProfInputs() {
+      const list = this._profList();
+      this._r.querySelectorAll('[data-pf]').forEach(el => {
+        const [i, k] = el.dataset.pf.split('|');
+        if (list[+i]) list[+i][k] = el.value.trim();
+      });
+      this._saveProf();
+    }
+
+    _profDialog() {
+      const list = this._profList();
+      const rows = list.map((p, i) =>
+        '<div class="prow"><div class="pname">' + esc(p.nome) + '</div>' +
+        '<label class="plab">Link profilo Amazon</label>' +
+        '<div class="pline"><input class="inp" data-pf="' + i + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
+        '<label class="plab">Email PayPal</label>' +
+        '<div class="pline"><input class="inp" data-pf="' + i + '|paypal" value="' + esc(p.paypal || '') + '" placeholder="email@esempio.it"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.paypal || '') + '">Copia</button></div>' +
+        '</div>').join('');
+      return '<div class="ov"><div class="dlg prof-dlg">' +
+        '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
+        rows +
+        '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">+ Aggiungi</button></div>' +
+        '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button><button class="btn p" data-a="prof-save">Salva</button></div>' +
+        '</div></div>';
+    }
+
     _riepilogoDialog() {
       const x = this._s.items.find(i => i.nr === this._rec); if (!x) return '';
       const col = STC[x.stato] || '#a78bfa';
@@ -1569,6 +1627,7 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
       if (this._cal) return this._calDialog();
       if (this._set) return this._settingsDialog();
       if (this._profPop != null) return this._profDialog();
+      if (this._prof) return this._profDialog();
       if (this._statoPop != null) return this._statoDialog();
       if (this._foto != null) return this._fotoDialog();
       if (this._rec != null && !this._w && !this._ok) return this._riepilogoDialog();
@@ -1689,14 +1748,14 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         const alertHtml = avvisi.length ? '<div class="alerts">' + avvisi.map(x => {
           const sc = scadenza(x, s.cfg);
           return sc.tipo === 'lav'
-            ? '<span class="achip due" style="--c:#c084fc"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Sollecita</em></span>'
+            ? '<span class="achip due" style="--c:#f87171"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Sollecita</em></span>'
             : '<span class="achip due" style="--c:#fb923c"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Da recensire</em></span>';
         }).join('') + '</div>' : '';
         const list = this._filteredList();
         const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
         body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
-            '<input class="search" type="search" placeholder="Cerca in tutti gli ordini…" value="' + esc(s.q || '') + '">' +
+            '<button class="pbtn" data-a="prof-open">Profili Amazon e PayPal</button>' + '<input class="search" type="search" placeholder="Cerca ordini…" value="' + esc(s.q || '') + '">' +
             '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? '<span class="fmarq"><span class="ftrk">Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') + '</span></span>' : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
           '</div></div>' +
