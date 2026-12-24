@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.69';
+  const VERSIONE = '1.0.70';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -134,8 +134,10 @@ button{font-family:inherit;cursor:pointer}
 @media (max-width:720px){
   .fdd{position:relative}
   .fdd{position:static}
-  .fmenu{position:fixed;left:12px;right:12px;top:30%;max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px;z-index:60;box-sizing:border-box;background:#14243a;border:1px solid rgba(148,190,230,.25);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  .fopt{width:100%;font-size:14px;padding:10px 12px;justify-content:flex-start;white-space:normal}
+  .fmenu{position:fixed!important;left:12px!important;right:12px!important;top:30%!important;width:auto!important;max-height:60vh;overflow-y:auto;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;padding:10px!important;z-index:60;box-sizing:border-box;background:#14243a;border:1px solid rgba(148,190,230,.25);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .fopt{position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:auto!important;min-width:0;margin:0!important;font-size:14px;padding:10px 12px;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+  .fopt:first-child{grid-column:1/-1}
+  .fopt small{margin-left:auto}
 }
 .alert{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fecaca}
 .alert.rimb{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45);color:#fde68a}
