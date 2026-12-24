@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.67';
+  const VERSIONE = '1.0.68';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -127,9 +127,15 @@ button{font-family:inherit;cursor:pointer}
 .alerts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .achip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:#e8f1fb;font-size:12px;font-weight:700;line-height:1.3}
 .achip b{color:var(--c)}
-.ablink{font-style:normal;font-weight:800;color:var(--c);animation:ablink 1s ease-in-out infinite}
+.ablink{font-style:normal;font-weight:800;color:var(--c)}
+.achip.due{outline:2px solid #fb923c;outline-offset:-1px;animation:dueBlink 1.4s ease-in-out infinite}
 @keyframes ablink{0%,100%{opacity:1}50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){.ablink{animation:none}}
+@media (max-width:720px){
+  .fdd{position:relative}
+  .fmenu{position:absolute;right:0;top:calc(100% + 6px);width:min(92vw,340px);max-width:92vw;display:flex;flex-direction:column;gap:6px;padding:8px;z-index:30;box-sizing:border-box}
+  .fopt{width:100%;font-size:14px;padding:10px 12px;justify-content:flex-start;white-space:normal}
+}
 .alert{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fecaca}
 .alert.rimb{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45);color:#fde68a}
 .fdd{position:relative;margin-bottom:0;z-index:50}
@@ -1674,8 +1680,8 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         const alertHtml = avvisi.length ? '<div class="alerts">' + avvisi.map(x => {
           const sc = scadenza(x, s.cfg);
           return sc.tipo === 'lav'
-            ? '<span class="achip" style="--c:#c084fc"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Sollecita</em></span>'
-            : '<span class="achip" style="--c:#fb923c"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Da recensire</em></span>';
+            ? '<span class="achip due" style="--c:#c084fc"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Sollecita</em></span>'
+            : '<span class="achip due" style="--c:#fb923c"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Da recensire</em></span>';
         }).join('') + '</div>' : '';
         const list = this._filteredList();
         const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
