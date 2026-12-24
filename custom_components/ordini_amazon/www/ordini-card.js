@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.76';
+  const VERSIONE = '1.0.77';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -53,7 +53,8 @@
   const PROFILI = ['Ivano83C', 'Mariana', 'Natalia', 'Zina'];
   const HCOL = { 'NR': '#fbbf24', 'Data': '#38bdf8', 'Profilo': '#e879f9', 'Articolo': '#e8f1fb', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'ASIN': '#2dd4bf', 'Tipo': '#a3e635', 'Prezzo': '#f87171', 'Rimborso': '#34d399', 'Pagato': '#fb923c', 'Stato': '#facc15', 'Agg.': '#c084fc', 'Avviso': '#fca5a5' };
   const RCOL = { 'Data': '#38bdf8', 'Venditore': '#f472b6', 'N. ordine': '#60a5fa', 'Articolo': '#e8f1fb', 'ASIN': '#2dd4bf', 'Link recensione': '#2dd4bf', 'Tipologia': '#fbbf24', 'Tasse PayPal coperte': '#a3e635', 'Stato': '#fb923c', 'Ultimo aggiornamento ordine': '#facc15', 'Canale': '#c084fc' };
-  const PROF_COL = { 'Ivano83C': '#eab308', 'Mariana': '#86efac', 'Natalia': '#d946ef', 'Zina': '#fca5a5' };
+  const profColor = n => { const k = Object.keys(PROF_COL).find(c => String(n || '').toLowerCase().startsWith(c.toLowerCase().slice(0, 4))); return k ? PROF_COL[k] : '#93a9c4'; };
+const PROF_COL = { 'Ivano83C': '#eab308', 'Mariana': '#86efac', 'Natalia': '#d946ef', 'Zina': '#fca5a5' };
   const CANALI = ['@testiamazonitabot', '@crisbugia'];
   const CANALE_COL = { '@testiamazonitabot': '#38bdf8', '@crisbugia': '#f472b6' };
 
@@ -841,6 +842,12 @@ ha-card.chiaro .clk span{color:#92400e}
   .toprow .srow .search{flex:1 1 0;min-width:0;width:auto!important;max-width:none!important;margin-top:0!important;align-self:center}
   .toprow .srow .fdd{flex:0 0 440px;width:440px;max-width:440px;position:relative}
 }
+/* v1.0.77 — ordine desktop: ricerca | Profili | filtro a destra */
+@media (min-width:721px){
+  .toprow .srow .search{order:1}
+  .toprow .srow .pbtn{order:2}
+  .toprow .srow .fdd{order:3}
+}
 .pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .prow{border:1px solid rgba(148,190,230,.2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .pname{font-weight:800;font-size:15px}
@@ -1509,7 +1516,7 @@ ha-card.chiaro .clk span{color:#92400e}
     _profDialog() {
       const list = this._profList();
       const rows = list.map((p, i) =>
-        '<div class="prow"><div class="phead"><div class="pname">' + esc(p.nome) + '</div><button class="btn g pdel" data-a="prof-del" data-v="' + i + '">Elimina</button></div>' +
+        '<div class="prow"><div class="phead"><div class="pname"><span class="pill on" style="background:' + profColor(p.nome) + '">' + esc(p.nome) + '</span></div><button class="btn g pdel" data-a="prof-del" data-v="' + i + '">Elimina</button></div>' +
         '<label class="plab">Link profilo Amazon</label>' +
         '<div class="pline"><input class="inp" data-pf="' + i + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
         '<label class="plab">Email PayPal</label>' +
