@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.66';
+  const VERSIONE = '1.0.67';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -124,7 +124,12 @@ button{font-family:inherit;cursor:pointer}
 .srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;margin-bottom:10px}
 .search{width:100%;font:inherit;font-size:14px;padding:11px 14px;border-radius:14px;border:1px solid rgba(143,195,230,.25);background:rgba(0,0,0,.25);color:#e8f1fb;outline:none;margin-bottom:0}
 .search:focus{border-color:#fb923c}
-.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.alerts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.achip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:#e8f1fb;font-size:12px;font-weight:700;line-height:1.3}
+.achip b{color:var(--c)}
+.ablink{font-style:normal;font-weight:800;color:var(--c);animation:ablink 1s ease-in-out infinite}
+@keyframes ablink{0%,100%{opacity:1}50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.ablink{animation:none}}
 .alert{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fecaca}
 .alert.rimb{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45);color:#fde68a}
 .fdd{position:relative;margin-bottom:0;z-index:50}
@@ -1669,8 +1674,8 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
         const alertHtml = avvisi.length ? '<div class="alerts">' + avvisi.map(x => {
           const sc = scadenza(x, s.cfg);
           return sc.tipo === 'lav'
-            ? '<div class="alert rimb">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': attesa rimborso scaduta (' + sc.giorni + ' giorni lavorativi). Sollecita.</div>'
-            : '<div class="alert">#' + esc(x.nr) + ' · ' + esc(x.articolo) + ': da recensire, sono passati ' + sc.giorni + ' giorni.</div>';
+            ? '<span class="achip" style="--c:#c084fc"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Sollecita</em></span>'
+            : '<span class="achip" style="--c:#fb923c"><b>#' + esc(x.nr) + '</b> ' + esc(x.articolo) + ' <em class="ablink">Da recensire</em></span>';
         }).join('') + '</div>' : '';
         const list = this._filteredList();
         const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
