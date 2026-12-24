@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.70';
+  const VERSIONE = '1.0.71';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -139,6 +139,12 @@ button{font-family:inherit;cursor:pointer}
   .fopt:first-child{grid-column:1/-1}
   .fopt small{margin-left:auto}
 }
+/* v1.0.71 — tema chiaro: sfondo chiaro su tutta la vista, testi e importi con i colori della versione scura */
+ha-card.chiaro{background:linear-gradient(165deg,#f4f8fd 0%,#e4edf7 100%)!important;color:#0f1b2e}
+ha-card.chiaro .w,ha-card.chiaro .head,ha-card.chiaro .toprow,ha-card.chiaro .tot-wrap,ha-card.chiaro .srow,ha-card.chiaro .fdd{background:transparent!important}
+ha-card.chiaro .head .logo{background:#e8eef6;border:1px solid rgba(60,90,130,.2)}
+ha-card.chiaro .head .title,ha-card.chiaro .head .tcol{color:#0f1b2e}
+ha-card.chiaro .head .ver{color:#40566f}
 .alert{border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fecaca}
 .alert.rimb{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45);color:#fde68a}
 .fdd{position:relative;margin-bottom:0;z-index:50}
@@ -484,7 +490,7 @@ ha-card.chiaro{background:linear-gradient(165deg,#ffffff 0%,#f3f7fc 100%);color:
 ha-card.chiaro .w,ha-card.chiaro .dlg{color:#0f1b2e}
 ha-card.chiaro .dlg{background:#ffffff;border-color:rgba(60,90,130,.18);box-shadow:0 18px 40px rgba(30,60,100,.18)}
 ha-card.chiaro .ov{background:rgba(226,236,248,.72);backdrop-filter:blur(3px)}
-ha-card.chiaro .title,ha-card.chiaro .q,ha-card.chiaro .art,ha-card.chiaro .sum b,ha-card.chiaro .dtile b,ha-card.chiaro .tot b{color:#0f1b2e}
+ha-card.chiaro .title,ha-card.chiaro .q,ha-card.chiaro .art,ha-card.chiaro .sum b{color:#0f1b2e}
 ha-card.chiaro .ver,ha-card.chiaro .lbl,ha-card.chiaro .hint,ha-card.chiaro .sub,ha-card.chiaro .wrapsel,ha-card.chiaro .top,ha-card.chiaro .empty,ha-card.chiaro .more,ha-card.chiaro .tot small,ha-card.chiaro .fopt small,ha-card.chiaro .fbtn .car,ha-card.chiaro .thead,ha-card.chiaro .sum span,ha-card.chiaro .dtile small,ha-card.chiaro .rplats,ha-card.chiaro .pastez,ha-card.chiaro .sett small,ha-card.chiaro .trow .c{color:#40566f}
 ha-card.chiaro .trow .c{color:#24364f}
 ha-card.chiaro .c.nr,ha-card.chiaro .trow .c.r{color:#0f1b2e}
