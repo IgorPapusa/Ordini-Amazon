@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.75';
+  const VERSIONE = '1.0.76';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -834,6 +834,13 @@ ha-card.chiaro .fpill{background:rgba(0,0,0,.04)}
 .clk span{color:#fcd34d}
 ha-card.chiaro .clk b{color:#b45309;text-shadow:none}
 ha-card.chiaro .clk span{color:#92400e}
+/* v1.0.76 — desktop: Profili | ricerca | filtri su una sola riga, filtro a destra */
+@media (min-width:721px){
+  .toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:12px!important;grid-template-columns:none!important;justify-content:flex-start!important}
+  .toprow .srow .pbtn{flex:0 0 auto;height:46px}
+  .toprow .srow .search{flex:1 1 0;min-width:0;width:auto!important;max-width:none!important;margin-top:0!important;align-self:center}
+  .toprow .srow .fdd{flex:0 0 440px;width:440px;max-width:440px;position:relative}
+}
 .pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .prow{border:1px solid rgba(148,190,230,.2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .pname{font-weight:800;font-size:15px}
