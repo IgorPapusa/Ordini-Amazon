@@ -548,6 +548,7 @@ def _valida_profili(body) -> list:
             "nome": nome,
             "amazon": str(p.get("amazon", "")).strip()[:500],
             "paypal": str(p.get("paypal", "")).strip()[:200],
+            "colore": str(p.get("colore", "")).strip()[:16],
         })
     return out
 
