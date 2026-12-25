@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.78';
+  const VERSIONE = '1.0.79';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -886,6 +886,18 @@ ha-card.chiaro .clk span{color:#92400e}
   .toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important}
   .toprow .srow .fdd{order:3!important;flex:0 0 440px!important;width:440px!important;max-width:440px!important;height:auto!important;margin:0!important;position:relative}
 }
+/* v1.0.79 */
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pills .pill{cursor:pointer;opacity:.6;border:0;padding:8px 14px;border-radius:999px;color:#1b1206;font-weight:800;font-size:13px}
+.pills .pill.on{opacity:1;box-shadow:0 0 0 2px #fff inset}
+.sbox{position:relative;display:flex;min-width:0}
+.sbox .search{width:100%;padding-right:38px!important;box-sizing:border-box}
+.search::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.sclr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:0;background:rgba(148,190,230,.22);color:inherit;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+@media (min-width:721px){
+  .toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:0!important;height:46px!important}
+  .toprow .srow .sbox .search{height:46px!important}
+}
 
 .rbot .nbg{font-size:26px;letter-spacing:4px;font-weight:900}
 
@@ -1016,10 +1028,25 @@ ha-card.chiaro .clk span{color:#92400e}
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
       if (a === 'prof-open') { this._prof = true; this._loadProf(); this._render(); return; }
-      if (a === 'prof-close') { this._prof = null; this._render(); return; }
-      if (a === 'prof-add') { this._saveProfInputs(); const n = ((this._r.querySelector('[data-k="prof-new"]') || {}).value || '').trim(); if (n) this._profList().push({ nome: n, amazon: '', paypal: '' }); this._saveProf(); this._render(); return; }
-      if (a === 'prof-del') { this._saveProfInputs(); this._profList().splice(+v, 1); this._saveProf(); this._render(); return; }
-      if (a === 'prof-save') { this._saveProfInputs(); this._prof = null; this._render(); return; }
+      if (a === 'prof-close') { this._prof = null; this._profSel = null; this._render(); return; }
+      if (a === 'prof-sel') { this._profSel = +v; this._render(); return; }
+      if (a === 'prof-cancel') { this._profSel = null; this._render(); return; }
+      if (a === 'prof-add') {
+        this._saveProfInputs();
+        const n = ((this._r.querySelector('[data-k="prof-new"]') || {}).value || '').trim();
+        const list = this._profList();
+        if (n) {
+          const usati = list.map(p => p.colore || profColor(p.nome));
+          const pal = ['#38bdf8', '#fb923c', '#a3e635', '#c084fc', '#f472b6', '#2dd4bf', '#f87171', '#facc15'];
+          const col = pal.find(c => !usati.includes(c)) || '#94a3b8';
+          list.push({ nome: n, amazon: '', paypal: '', colore: col });
+          this._profSel = list.length - 1;
+        }
+        this._saveProf(); this._render(); return;
+      }
+      if (a === 'q-clear') { this._s.q = ''; this._render(); return; }
+      if (a === 'prof-del') { this._saveProfInputs(); this._profList().splice(+v, 1); this._profSel = null; this._saveProf(); this._render(); return; }
+      if (a === 'prof-save') { this._saveProfInputs(); this._profSel = null; this._render(); return; }
       if (a === 'copy') { this._copia(v, t); return; }
       if (a === 'new') { this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._ok = null; this._render(); }
       else if (a === 'close') this._closeAll();
@@ -1189,352 +1216,29 @@ ha-card.chiaro .clk span{color:#92400e}
     }
 
     _profDialog() {
-      const pp = this._profPop; const x = this._s.items.find(i => i.nr === pp.nr); if (!x) return '';
-      const lab = pp.k === 'amazon' ? 'Amazon' : pp.k === 'telegram' ? 'Telegram' : 'PayPal';
-      const btns = PROFILI.map(pr => '<button class="pill' + (x[pp.k] === pr ? ' on' : '') + '" style="background:' + PROF_COL[pr] + '" data-a="prof-set" data-v="' + esc(pr) + '">' + esc(pr) + '</button>').join('');
-      return '<div class="ov"><div class="dlg"><div class="top"><span>Profilo ' + lab + ' · #' + esc(x.nr) + '</span><button class="x" data-a="prof-close">✕</button></div><div class="pills" style="margin-top:10px">' + btns + '</div></div></div>';
-    }
-
-    async _salvaLink(nr) {
-      const x = this._s.items.find(i => i.nr === nr); if (!x) return;
-      const link = (((this._r.querySelector('[data-k="rec-link"]') || {}).value) || '').trim();
-      if (!link) return;
-      this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { link_recensione: link })); this._linkEdit = null; this._linkPop = null; await this._load(); }
-      catch (e) { this._s.err = 'Salvataggio link non riuscito: ' + ((e && e.message) || e); this._render(); }
-      this._busy = false;
-    }
-
-    _clkTime() { return new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
-    _clkDate() { return new Date().toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
-    _clockHtml() {
-      return '<div class="clk"><b>' + this._clkTime() + '</b><span>' + this._clkDate() + '</span></div>' +
-        '<button class="ico cal" data-a="cal-oggi" title="Calendario di oggi"><ha-icon icon="mdi:calendar-today"></ha-icon></button>';
-    }
-    _calDialog() {
-      const { y, m } = this._cal;
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const titolo = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-      const primo = (new Date(y, m, 1).getDay() + 6) % 7;
-      const giorni = new Date(y, m + 1, 0).getDate();
-      const mk = {};
-      (this._s.items || []).forEach(o => { const d = String(o.data || ''); if (d.startsWith(y + '-' + pad(m + 1) + '-')) mk[d] = (mk[d] || 0) + 1; });
-      let cells = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(w => '<div class="wd">' + w + '</div>').join('');
-      for (let i = 0; i < primo; i++) cells += '<div></div>';
-      for (let d = 1; d <= giorni; d++) {
-        const key = y + '-' + pad(m + 1) + '-' + pad(d);
-        const oggi = now.getFullYear() === y && now.getMonth() === m && now.getDate() === d;
-        cells += '<div class="' + (oggi ? 'today' : '') + (mk[key] ? ' mk' : '') + '"' + (mk[key] ? ' title="' + mk[key] + ' ordine/i"' : '') + '>' + d + '</div>';
-      }
-      return '<div class="ov"><div class="dlg calpop">' +
-        '<div class="calh"><button class="x" data-a="cal-prev">‹</button><b style="text-transform:capitalize">' + esc(titolo) + '</b><button class="x" data-a="cal-next">›</button></div>' +
-        '<div class="calg">' + cells + '</div>' +
-        '<div class="hint" style="margin-top:8px">Pallino verde: giorno con ordini registrati</div>' +
-        '</div></div>';
-    }
-
-    _apriCalendario() {
-      history.pushState(null, '', '/calendar');
-      window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
-    }
-
-    _saveClick(key, fn) {
-      clearTimeout(this._scT);
-      if (this._sc === key) { this._sc = null; fn(); return; }
-      this._sc = key;
-      this._scT = setTimeout(() => { this._sc = null; this._render(); }, 4000);
-      this._render();
-    }
-
-    _fotoUpload(nr) {
-      const inp = document.createElement('input');
-      inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = async () => {
-        const file = inp.files && inp.files[0]; if (!file) return;
-        const x = this._s.items.find(i => i.nr === nr); if (!x) return;
-        const dati = await this._readDataUrl(file); if (!dati) return;
-        this._busy = true;
-        try {
-          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr, dati, articolo: x.articolo || '', ordine: x.ordine || '', vecchio: x.foto_file || '' });
-          await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { foto_file: (up && up.file) || x.foto_file || '' }));
-          await this._load();
-        } catch (e) { this._s.err = 'Caricamento screenshot non riuscito: ' + ((e && e.message) || e); this._render(); }
-        this._busy = false;
-      };
-      inp.click();
-    }
-
-    async _fotoVedi(nr) {
-      try {
-        const auth = this._hass.auth || {};
-        const tok = auth.accessToken || (auth.data && auth.data.access_token) || '';
-        const r = await fetch('/api/ordini_amazon/foto/' + nr, { headers: { Authorization: 'Bearer ' + tok } });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const blob = await r.blob();
-        if (this._fotoViewUrl) URL.revokeObjectURL(this._fotoViewUrl);
-        this._fotoViewUrl = URL.createObjectURL(blob); this._fotoViewNr = nr;
-        this._render();
-      } catch (e) { alert('Foto non disponibile: ' + e.message); }
-    }
-
-    _fotoVediClose() {
-      if (this._fotoViewUrl) URL.revokeObjectURL(this._fotoViewUrl);
-      this._fotoViewUrl = null; this._fotoViewNr = null; this._render();
-    }
-
-    _onPaste(e) {
-      if (this._foto == null) return;
-      const items = (e.clipboardData && e.clipboardData.items) || [];
-      const it = [...items].find(x => x.type && x.type.startsWith('image/'));
-      if (!it) return;
-      e.preventDefault();
-      const file = it.getAsFile(); if (!file) return;
-      const linkNow = (this._r.querySelector('#frec') || {}).value;
-      if (linkNow != null) this._fotoLink = linkNow;
-      const r = new FileReader();
-      r.onload = () => { this._fotoImg = r.result; this._render(); };
-      r.readAsDataURL(file);
-    }
-
-    _readDataUrl(file) {
-      return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(file); });
-    }
-
-    async _saveFoto() {
-      const x = this._s.items.find(i => i.nr === this._foto); if (!x || this._busy) return;
-      const link = (((this._r.querySelector('#frec') || {}).value) || '').trim() || x.link_recensione || x.recensione || '';
-      let dati = this._fotoImg || null;
-      if (!dati) {
-        const file = (this._r.querySelector('#ffile') || {}).files;
-        if (file && file[0]) dati = await this._readDataUrl(file[0]);
-      }
-      this._busy = true;
-      try {
-        let fotoFile = x.foto_file || '';
-        if (dati) {
-          const up = await this._hass.callApi('POST', 'ordini_amazon/foto', { nr: x.nr, dati, articolo: x.articolo || '', ordine: x.ordine || '', vecchio: x.foto_file || '' });
-          fotoFile = (up && up.file) || fotoFile;
-        }
-        await this._hass.callApi('POST', 'ordini_amazon/salva', Object.assign({}, x, { ultima: oggiYmd(), stato: 'Attesa Rimborso', link_recensione: link, foto_file: fotoFile }));
-        this._foto = null; this._fotoImg = null; this._fotoLink = null;
-        await this._load();
-      } catch (e) { this._s.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._render(); }
-      this._busy = false;
-    }
-
-    async _saveSettings() {
-      const s = this._set; if (!s) return;
-      const out = {}; let err = '';
-      this._r.querySelectorAll('.set-inp').forEach(i => {
-        const n = parseInt(i.value, 10);
-        if (isNaN(n) || n < 1 || n > 90) err = 'Usa numeri interi tra 1 e 90.';
-        out[i.dataset.k] = n;
-      });
-      if (err) { s.err = err; this._render(); return; }
-      try {
-        const res = await this._hass.callApi('POST', 'ordini_amazon/impostazioni', out);
-        this._s.cfg = Object.assign({}, DEFAULT_SET, res || out);
-        this._set = null; this._render();
-      } catch (e) { s.err = 'Salvataggio impostazioni non riuscito: ' + ((e && e.message) || e); this._render(); }
-    }
-
-    async _advance(nr) {
-      const x = this._s.items.find(i => i.nr === nr);
-      if (!x || this._busy) return;
-      const idx = SEQ.indexOf(x.stato);
-      if (idx < 0 || idx >= SEQ.length - 1) return;
-      const next = SEQ[idx + 1];
-      if (x.stato === 'Da recensire' && next === 'Attesa Rimborso') { this._foto = nr; this._fotoImg = null; this._fotoLink = null; this._render(); return; }
-      const d = Object.assign({}, x, { stato: next, ultima: oggiYmd() });
-      this._busy = true;
-      try { await this._hass.callApi('POST', 'ordini_amazon/salva', d); await this._load(); }
-      catch (e) { this._s.err = 'Aggiornamento non riuscito: ' + ((e && e.message) || e); this._render(); }
-      this._busy = false;
-    }
-
-    _closeAll() {
-      this._w = null; this._ok = null; this._set = null; this._rec = null; this._foto = null; this._confirmDel = null; this._statoPop = null; this._statoAsk = null;
-      this._render();
-    }
-
-    _keepStep() {
-      if (!this._w) return;
-      const st = STEPS[this._w.i]; if (!st) return;
-      if (st.k === 'profilo') return;
-      const el = this._r.querySelector('[data-k]');
-      if (!el) return;
-      if (st.k === 'prezzo') {
-        this._w.v.prezzo = (this._r.querySelector('[data-k="prezzo"]') || {}).value || '';
-        this._w.v.costo = (this._r.querySelector('[data-k="costo"]') || {}).value || '';
-        const rimbDom = (this._r.querySelector('[data-k="rimborso"]') || {}).value || '';
-        const pct = this._pct(this._w.v.tipo);
-        const cc = calcRimb((this._r.querySelector('[data-k="prezzo"]') || {}).value, this._w.v.costo, pct);
-        if (rimbDom.trim() !== '') this._w.v.rimborso = rimbDom;
-        else if (cc != null) this._w.v.rimborso = cc;
-        else this._w.v.rimborso = '';
-      } else if (st.k === 'note') {
-        this._w.v.note = el.value || '';
-      } else {
-        this._w.v[st.k] = (el.value || '').trim();
-      }
-    }
-
-    _next() {
-      const w = this._w; if (!w || w.i >= STEPS.length) return;
-      this._keepStep();
-      const st = STEPS[w.i], v = w.v;
-      let err = '';
-      if (st.k === 'ordine') {
-        if (!ORD_RE.test(v.ordine || '')) err = 'Numero ordine non valido: servono 3-7-7 cifre separate da trattini.';
-        else if (this._s.items.some(x => x.ordine === v.ordine && x.nr !== w.edit)) err = 'Questo ordine è già registrato.';
-      } else if (st.k === 'asin') {
-        const a = asinDaInput(v.asin || '');
-        if (!ASIN_RE.test(a)) err = 'Il codice ASIN deve avere 10 caratteri (oppure incolla il link Amazon).';
-        else v.asin = a;
-      } else if (st.k === 'prezzo') {
-        const p = toNum(v.prezzo), r = toNum(v.rimborso);
-        if (p == null || p < 0) err = 'Inserisci il prezzo intero.';
-        else if (r == null || r < 0) err = 'Inserisci il rimborso.';
-      } else if (st.k === 'avvisoGg') {
-        const n = parseInt(v.avvisoGg, 10);
-        if (isNaN(n) || n < 1 || n > 90) err = 'Usa un numero intero tra 1 e 90.';
-        else v.avvisoGg = String(n);
-      } else if (st.k === 'tipo') {
-        if (!v.tipo) err = 'Scegli una tipologia.';
-      } else if (st.k === 'profilo') {
-        if (!v.profilo) err = 'Scegli un profilo.';
-        else if (!v.canale) err = 'Scegli il canale Telegram.';
-        else { v.amazon = v.profilo; v.telegram = v.profilo; v.paypal = v.profilo; }
-      } else if (st.k === 'stato') {
-        if (!v.stato) err = 'Scegli uno stato.';
-      } else if (st.t === 'date') {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v[st.k] || '')) err = 'Scegli una data.';
-      } else if (st.k === 'venditore' || st.k === 'articolo') {
-        if (!v[st.k]) err = 'Questo campo è obbligatorio.';
-      }
-      if (err) { w.err = err; this._render(); return; }
-      w.err = ''; w.i++;
-      this._render();
-    }
-
-    _build() {
-      const v = this._w.v;
-      const prezzo = toNum(v.prezzo), rimb = toNum(v.rimborso), costo = toNum(v.costo);
-      const costoF = costo != null ? costo : (prezzo != null && rimb != null ? r2(prezzo - rimb) : null);
-      const nr = (this._w && this._w.edit) || (this._s.items.reduce((m, x) => Math.max(m, x.nr || 0), 0) + 1);
-      const ag = toNum(v.avvisoGg);
-      return {
-        t: 'ord', nr, data: v.data, venditore: v.venditore, ordine: v.ordine, articolo: v.articolo, asin: v.asin,
-        tipo: v.tipo, prezzo, rimborso: rimb, costo: costoF, tasse: v.tasse || 'No',
-        amazon: v.amazon || '', telegram: v.telegram || '', paypal: v.paypal || '',
-        stato: v.stato, ultima: (this._w.orig && this._w.orig.stato === v.stato && this._w.orig.ultima) ? this._w.orig.ultima : oggiYmd(), avviso: v.avviso || '', canale: v.canale || '', note: v.note || '',
-        avvisoGg: ag != null && ag >= 1 ? Math.round(ag) : null,
-      };
-    }
-
-    async _save() {
-      const w = this._w; if (!w || this._busy) return;
-      this._keepStep();
-      const d0 = this._build();
-      const orig = this._s.items.find(i => i.nr === d0.nr) || {};
-      const d = Object.assign({}, orig, d0);
-      this._busy = true; w.err = ''; this._render();
-      try {
-        await this._hass.callApi('POST', 'ordini_amazon/salva', d);
-        const wasEdit = !!w.edit; this._w = null; this._ok = Object.assign({}, d, { _upd: wasEdit }); await this._load();
-        clearTimeout(this._okT);
-        this._okT = setTimeout(() => { this._ok = null; this._render(); }, 4000);
-      } catch (e) { w.err = 'Salvataggio non riuscito: ' + ((e && e.message) || e); this._busy = false; this._render(); return; }
-      this._busy = false;
-    }
-
-    _cd(x) {
-      const sc = scadenza(x, this._s.cfg); if (!sc) return '';
-      const today = oggiYmd();
-      let t, c, late = false;
-      if (sc.tipo === 'cal') {
-        const d = diffDays(today, sc.data);
-        if (d > 0) { t = 'Da recensire tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#c084fc'; }
-        else { t = 'Scrivi la recensione: scaduto'; c = '#f87171'; late = true; }
-      } else {
-        if (sc.data > today) { const d = bizBetween(today, sc.data); t = 'Sollecito tra ' + d + (d === 1 ? ' giorno' : ' giorni'); c = '#c084fc'; }
-        else { t = 'Sollecita ora'; c = '#f87171'; late = true; }
-      }
-      return '<span class="cd' + (late ? ' blink' : '') + '" style="--c:' + c + '">' + esc(t) + '</span>';
-    }
-
-    async _esporta() {
-      try {
-        const auth = this._hass.auth || {};
-        const tok = auth.accessToken || (auth.data && auth.data.access_token) || '';
-        const r = await fetch('/api/ordini_amazon/esporta', { headers: { Authorization: 'Bearer ' + tok } });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const blob = await r.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ordini_amazon_' + oggiYmd() + '.xlsx';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
-      } catch (e) { alert('Esportazione non riuscita: ' + e.message); }
-    }
-    _profDefault() {
-      return ['Natalia', 'Mariana', 'Zinaida', 'Ivano'].map(n => ({ nome: n, amazon: '', paypal: '' }));
-    }
-
-    _profList() {
-      if (!this._profArr) this._profArr = this._profDefault();
-      return this._profArr;
-    }
-
-    _loadProf() {
-      if (this._profLoading || this._profLoaded) return;
-      this._profLoading = true;
-      this._hass.callApi('GET', 'ordini_amazon/profili')
-        .then(arr => {
-          if (Array.isArray(arr) && arr.length) { this._profArr = arr; return; }
-          // migrazione: profili salvati nel browser con la 1.0.72
-          let loc = null;
-          try { loc = JSON.parse(localStorage.getItem('ordini_amazon_profili') || 'null'); } catch (e) { loc = null; }
-          if (Array.isArray(loc) && loc.length) {
-            this._profArr = loc;
-            this._saveProf();
-            try { localStorage.removeItem('ordini_amazon_profili'); } catch (e) {}
-          } else {
-            this._profArr = this._profDefault();
-          }
-        })
-        .catch(err => { console.error('Profili non caricati', err); this._profArr = this._profArr || this._profDefault(); alert('Profili non caricati dal server: il backend non risponde. Riavvia Home Assistant.'); })
-        .finally(() => { this._profLoaded = true; this._profLoading = false; if (this._prof) this._render(); });
-    }
-
-    _saveProf() {
-      this._hass.callApi('POST', 'ordini_amazon/profili', this._profList()).catch(err => { console.error('Profili non salvati', err); alert('Profili NON salvati sul server. Controlla che Home Assistant sia stato riavviato con la versione 1.0.73 o successiva del backend.'); });
-    }
-
-    _saveProfInputs() {
       const list = this._profList();
-      this._r.querySelectorAll('[data-pf]').forEach(el => {
-        const [i, k] = el.dataset.pf.split('|');
-        if (list[+i]) list[+i][k] = el.value.trim();
-      });
-      this._saveProf();
-    }
-
-    _profDialog() {
-      const list = this._profList();
-      const rows = list.map((p, i) =>
-        '<div class="prow"><div class="phead"><div class="pname"><span class="pill on" style="background:' + profColor(p.nome) + '">' + esc(p.nome) + '</span></div><button class="btn g pdel" data-a="prof-del" data-v="' + i + '">Elimina</button></div>' +
-        '<label class="plab">Link profilo Amazon</label>' +
-        '<div class="pline"><input class="inp" data-pf="' + i + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
-        '<label class="plab">Email PayPal</label>' +
-        '<div class="pline"><input class="inp" data-pf="' + i + '|paypal" value="' + esc(p.paypal || '') + '" placeholder="email@esempio.it"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.paypal || '') + '">Copia</button></div>' +
-        '</div>').join('');
+      const sel = this._profSel;
+      const pills = list.map((p, i) =>
+        '<button class="pill' + (sel === i ? ' on' : '') + '" style="background:' + (p.colore || profColor(p.nome)) + '" data-a="prof-sel" data-v="' + i + '">' + esc(p.nome) + '</button>').join('');
+      let detail = '';
+      if (sel != null && list[sel]) {
+        const p = list[sel];
+        const col = p.colore || profColor(p.nome);
+        detail = '<div class="prow" style="border-color:' + col + '">' +
+          '<div class="phead"><div class="pname"><span class="pill on" style="background:' + col + '">' + esc(p.nome) + '</span></div>' +
+          '<button class="btn g pdel" data-a="prof-del" data-v="' + sel + '">Elimina</button></div>' +
+          '<label class="plab">Link profilo Amazon</label>' +
+          '<div class="pline"><input class="inp" data-pf="' + sel + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
+          '<label class="plab">Email PayPal</label>' +
+          '<div class="pline"><input class="inp" data-pf="' + sel + '|paypal" value="' + esc(p.paypal || '') + '" placeholder="email@esempio.it"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.paypal || '') + '">Copia</button></div>' +
+          '<div class="btns"><button class="btn g" data-a="prof-cancel">Annulla</button><button class="btn p" data-a="prof-save">Salva</button></div>' +
+          '</div>';
+      }
       return '<div class="ov"><div class="dlg prof-dlg">' +
         '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
-        rows +
+        '<div class="pills">' + pills + '</div>' + detail +
         '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">+ Aggiungi</button></div>' +
-        '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button><button class="btn p" data-a="prof-save">Salva</button></div>' +
+        '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button></div>' +
         '</div></div>';
     }
 
@@ -1807,7 +1511,7 @@ ha-card.chiaro .clk span{color:#92400e}
         const totHtml = '<div class="tot-wrap">' + this._totHtml(list) + '</div>';
         body = alertHtml + '<div class="toprow">' + totHtml +
           '<div class="srow">' +
-            '<button class="pbtn" data-a="prof-open">Profili Amazon e PayPal</button>' + '<input class="search" type="search" placeholder="Cerca ordini…" value="' + esc(s.q || '') + '">' +
+            '<button class="pbtn" data-a="prof-open">Profili Amazon e PayPal</button>' + '<span class="sbox"><input class="search" type="search" placeholder="Cerca ordini…" value="' + esc(s.q || '') + '">' + (s.q ? '<button class="sclr" data-a="q-clear" title="Cancella">×</button>' : '') + '</span>' +
             '<div class="fdd"><button class="fbtn" data-a="fdd">' + (s.filters.length ? '<span class="fmarq"><span class="ftrk">Stato: ' + s.filters.map(f => '<span class="fpill" style="--c:' + STC[f] + '">' + esc(f) + '</span>').join('') + '</span></span>' : 'Tutti gli stati') + ' <span class="car">▾</span></button>' +
             (s.fddOpen ? '<div class="fmenu">' + stati.map(t => { const on = t === 'Tutti' ? s.filters.length === 0 : s.filters.includes(t); const c = t === 'Tutti' ? '#e8f1fb' : STC[t]; return '<button class="fopt' + (on ? ' on' : '') + '" style="--c:' + c + '" data-a="filter" data-v="' + esc(t) + '"><i></i>' + esc(t) + ' <small>' + cnt(t) + '</small></button>'; }).join('') + '</div>' : '') + '</div>' +
           '</div></div>' +
