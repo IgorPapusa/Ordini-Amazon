@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.84';
+  const VERSIONE = '1.0.85';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -907,7 +907,7 @@ ha-card.chiaro .clk span{color:#92400e}
 }
 
 .rbot .nbg{font-size:26px;letter-spacing:4px;font-weight:900}
-@media(max-width:599px){.ov{padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}}.pills .pnewbtn{background:#cfe3f5!important;color:#0f1b2e!important;opacity:1!important;box-shadow:none!important;border:1px dashed #7fb2d9!important;font-weight:800}ha-card.chiaro .pills .pnewbtn{background:#e6f0fa!important;color:#0f1b2e!important;border-color:#7fb2d9!important}.toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;grid-template-columns:none!important;justify-content:flex-start!important;width:100%}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:140px!important;width:auto!important;max-width:none!important;height:46px!important;margin:0!important}.toprow .srow .sbox .search{height:46px!important;min-height:46px!important;box-sizing:border-box}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important;position:relative;z-index:1}.toprow .srow .fdd{order:3!important;flex:0 0 auto!important;width:auto!important;max-width:46vw!important;min-width:0!important;height:auto!important;margin:0!important;position:relative}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{flex:1 1 100%!important;order:1!important}.toprow .srow .pbtn{order:2!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;max-width:none!important}}
+@media(max-width:599px){.ov{padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}}.pills .pnewbtn{background:#cfe3f5!important;color:#0f1b2e!important;opacity:1!important;box-shadow:none!important;border:1px dashed #7fb2d9!important;font-weight:800}ha-card.chiaro .pills .pnewbtn{background:#e6f0fa!important;color:#0f1b2e!important;border-color:#7fb2d9!important}.toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;grid-template-columns:none!important;justify-content:flex-start!important;width:100%}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:140px!important;width:auto!important;max-width:none!important;height:46px!important;margin:0!important}.toprow .srow .sbox .search{height:46px!important;min-height:46px!important;box-sizing:border-box}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important;position:relative;z-index:1}.toprow .srow .fdd{order:3!important;flex:0 0 auto!important;width:auto!important;max-width:46vw!important;min-width:0!important;height:auto!important;margin:0!important;position:relative}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{flex:1 1 100%!important;order:1!important}.toprow .srow .pbtn{order:2!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;max-width:none!important}}.toprow .srow{flex-wrap:nowrap!important}.toprow .srow .fdd{flex:0 0 400px!important;width:400px!important;max-width:400px!important;min-width:0!important;order:3!important}.toprow .srow .fbtn{height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;white-space:normal!important}.toprow .srow .fmarq{overflow:visible!important;height:auto!important;display:block!important}.toprow .srow .ftrk{position:static!important;transform:none!important;animation:none!important;display:inline-flex!important;flex-wrap:wrap!important;gap:6px!important;white-space:normal!important}@media(max-width:720px){.toprow .srow .fdd{flex:1 1 100%!important;width:100%!important;max-width:none!important}}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -1055,7 +1055,9 @@ ha-card.chiaro .clk span{color:#92400e}
         this._saveProf(); this._render(); return;
       }
       if (a === 'q-clear') { this._s.q = ''; this._render(); return; }
-      if (a === 'prof-del') { this._saveProfInputs(); this._profList().splice(+v, 1); this._profSel = null; this._saveProf(); this._render(); return; }
+      if (a === 'prof-del') { this._profDelAsk = +v; this._render(); return; }
+      if (a === 'prof-del-no') { this._profDelAsk = null; this._render(); return; }
+      if (a === 'prof-del-ok') { const i = this._profDelAsk; this._profDelAsk = null; this._saveProfInputs(); this._profList().splice(i, 1); this._profSel = null; this._saveProf(); this._render(); return; }
       if (a === 'prof-save') { this._saveProfInputs(); this._profSel = null; this._render(); return; }
       if (a === 'copy') { this._copia(v, t); return; }
       if (a === 'new') { this._w = { i: 0, v: { stato: 'Spedito' }, err: '' }; this._ok = null; this._render(); }
@@ -1248,11 +1250,18 @@ ha-card.chiaro .clk span{color:#92400e}
       const campoNuovo = this._profNew
         ? '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">Crea</button><button class="btn g" data-a="prof-new-cancel">Annulla</button></div>'
         : '';
+      const ask = this._profDelAsk;
+      const nomeDel = ask != null && list[ask] ? list[ask].nome : '';
+      const confirmHtml = ask != null ? '<div class="ov" style="z-index:120"><div class="dlg" style="max-width:340px;margin:auto">' +
+        '<div class="top"><span>Elimina profilo</span></div>' +
+        '<p style="margin:8px 0 14px">Confermi di eliminare il profilo <b>' + esc(nomeDel) + '</b>?</p>' +
+        '<div class="btns"><button class="btn g" data-a="prof-del-no">Annulla</button><button class="btn p" data-a="prof-del-ok">Confermo</button></div>' +
+        '</div></div>' : '';
       return '<div class="ov"><div class="dlg prof-dlg">' +
         '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
         '<div class="pills">' + pills + nuovo + '</div>' + campoNuovo + detail +
         '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button></div>' +
-        '</div></div>';
+        '</div></div>' + confirmHtml;
     }
 
     async _salvaLink(nr) {
