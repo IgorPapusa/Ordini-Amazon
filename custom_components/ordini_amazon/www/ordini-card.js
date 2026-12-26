@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.86';
+  const VERSIONE = '1.0.87';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -907,7 +907,7 @@ ha-card.chiaro .clk span{color:#92400e}
 }
 
 .rbot .nbg{font-size:26px;letter-spacing:4px;font-weight:900}
-@media(max-width:599px){.ov{padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}}.pills .pnewbtn{background:#cfe3f5!important;color:#0f1b2e!important;opacity:1!important;box-shadow:none!important;border:1px dashed #7fb2d9!important;font-weight:800}ha-card.chiaro .pills .pnewbtn{background:#e6f0fa!important;color:#0f1b2e!important;border-color:#7fb2d9!important}.toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;grid-template-columns:none!important;justify-content:flex-start!important;width:100%}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:140px!important;width:auto!important;max-width:none!important;height:46px!important;margin:0!important}.toprow .srow .sbox .search{height:46px!important;min-height:46px!important;box-sizing:border-box}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important;position:relative;z-index:1}.toprow .srow .fdd{order:3!important;flex:0 0 auto!important;width:auto!important;max-width:46vw!important;min-width:0!important;height:auto!important;margin:0!important;position:relative}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{flex:1 1 100%!important;order:1!important}.toprow .srow .pbtn{order:2!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;max-width:none!important}}.toprow .srow{flex-wrap:nowrap!important}.toprow .srow .fdd{flex:0 0 400px!important;width:400px!important;max-width:400px!important;min-width:0!important;order:3!important}.toprow .srow .fbtn{height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;white-space:normal!important}.toprow .srow .fmarq{overflow:visible!important;height:auto!important;display:block!important}.toprow .srow .ftrk{position:static!important;transform:none!important;animation:none!important;display:inline-flex!important;flex-wrap:wrap!important;gap:6px!important;white-space:normal!important}@media(max-width:720px){.toprow .srow .fdd{flex:1 1 100%!important;width:100%!important;max-width:none!important}}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:0!important;width:auto!important}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}.toprow .srow .fdd .fbtn{width:100%!important;box-sizing:border-box!important}.toprow .fdd .fmenu{max-width:100%!important;left:0!important;right:0!important}}
+@media(max-width:599px){.ov{padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}}.pills .pnewbtn{background:#cfe3f5!important;color:#0f1b2e!important;opacity:1!important;box-shadow:none!important;border:1px dashed #7fb2d9!important;font-weight:800}ha-card.chiaro .pills .pnewbtn{background:#e6f0fa!important;color:#0f1b2e!important;border-color:#7fb2d9!important}.toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;grid-template-columns:none!important;justify-content:flex-start!important;width:100%}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:140px!important;width:auto!important;max-width:none!important;height:46px!important;margin:0!important}.toprow .srow .sbox .search{height:46px!important;min-height:46px!important;box-sizing:border-box}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important;position:relative;z-index:1}.toprow .srow .fdd{order:3!important;flex:0 0 auto!important;width:auto!important;max-width:46vw!important;min-width:0!important;height:auto!important;margin:0!important;position:relative}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{flex:1 1 100%!important;order:1!important}.toprow .srow .pbtn{order:2!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;max-width:none!important}}.toprow .srow{flex-wrap:nowrap!important}.toprow .srow .fdd{flex:0 0 400px!important;width:400px!important;max-width:400px!important;min-width:0!important;order:3!important}.toprow .srow .fbtn{height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;flex-wrap:wrap!important;white-space:normal!important}.toprow .srow .fmarq{overflow:visible!important;height:auto!important;display:block!important}.toprow .srow .ftrk{position:static!important;transform:none!important;animation:none!important;display:inline-flex!important;flex-wrap:wrap!important;gap:6px!important;white-space:normal!important}@media(max-width:720px){.toprow .srow .fdd{flex:1 1 100%!important;width:100%!important;max-width:none!important}}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:0!important;width:auto!important}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}.toprow .srow .fdd .fbtn{width:100%!important;box-sizing:border-box!important}.toprow .fdd .fmenu{max-width:100%!important;left:0!important;right:0!important}}.wm-az{color:#ff9900;font-weight:900;font-size:15px;letter-spacing:-.3px;margin-left:10px}.wm-pp{color:#3b9cff;font-weight:900;font-style:italic;font-size:15px;margin-left:8px}.plogos{display:inline-flex;align-items:center;margin-left:auto;margin-right:10px}.prof-dlg .ptit{font-size:16px;font-weight:800}.prof-dlg .plab{font-size:14px!important;font-weight:700}.prof-dlg .inp{font-size:16px!important}.prof-dlg .pill{font-size:15px!important}.prof-dlg .pcopy{font-size:14px!important}.sett-prof{display:none;width:100%;justify-content:center}@media(max-width:720px){.sett-prof{display:inline-flex!important;align-items:center}.toprow .srow .pbtn{display:none!important}.toprow .srow{flex-wrap:nowrap!important}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:0!important;width:auto!important}.toprow .srow .fdd{order:2!important;flex:0 0 160px!important;width:160px!important;max-width:160px!important;min-width:0!important}.toprow .srow .fdd .fbtn{width:160px!important;height:46px!important;min-height:46px!important;max-height:46px!important;flex-wrap:nowrap!important;overflow:hidden!important;padding:0 10px!important;display:flex!important;align-items:center!important}.toprow .srow .fdd .fmarq{overflow:hidden!important;height:auto!important;flex:1 1 auto!important;min-width:0!important}}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
@@ -1034,8 +1034,10 @@ ha-card.chiaro .clk span{color:#92400e}
       }
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
+      if (a === 'noop') return;
+      if (a === 'set-prof') { this._set = null; this._prof = true; this._loadProf(); this._render(); return; }
       if (a === 'prof-open') { this._prof = true; this._loadProf(); this._render(); return; }
-      if (a === 'prof-close') { this._prof = null; this._profSel = null; this._profNew = false; this._render(); return; }
+      if (a === 'prof-close') { this._prof = null; this._profSel = null; this._profNew = false; this._profDelAsk = null; this._render(); return; }
       if (a === 'prof-sel') { this._profSel = +v; this._profNew = false; this._render(); return; }
       if (a === 'prof-new') { this._profNew = true; this._render(); return; }
       if (a === 'prof-new-cancel') { this._profNew = false; this._render(); return; }
@@ -1252,13 +1254,13 @@ ha-card.chiaro .clk span{color:#92400e}
         : '';
       const ask = this._profDelAsk;
       const nomeDel = ask != null && list[ask] ? list[ask].nome : '';
-      const confirmHtml = ask != null ? '<div class="ov" style="z-index:120"><div class="dlg" style="max-width:340px;margin:auto">' +
+      const confirmHtml = ask != null ? '<div class="ov" style="z-index:120" data-a="prof-del-no"><div class="dlg" data-a="noop" style="max-width:340px;margin:auto">' +
         '<div class="top"><span>Elimina profilo</span></div>' +
         '<p style="margin:8px 0 14px">Confermi di eliminare il profilo <b>' + esc(nomeDel) + '</b>?</p>' +
         '<div class="btns"><button class="btn g" data-a="prof-del-no">Annulla</button><button class="btn p" data-a="prof-del-ok">Confermo</button></div>' +
         '</div></div>' : '';
-      return '<div class="ov"><div class="dlg prof-dlg">' +
-        '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
+      return '<div class="ov" data-a="prof-close"><div class="dlg prof-dlg" data-a="noop">' +
+        '<div class="top"><span class="ptit">Profili <b style="color:#ff9900">Amazon</b> e <b style="color:#3b9cff">PayPal</b></span><span class="plogos"><span class="wm-az">amazon</span><span class="wm-pp">PayPal</span></span><button class="x" data-a="prof-close">✕</button></div>' +
         '<div class="pills">' + pills + nuovo + '</div>' + campoNuovo + detail +
         '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button></div>' +
         '</div></div>' + confirmHtml;
@@ -1689,6 +1691,7 @@ ha-card.chiaro .clk span{color:#92400e}
         '<div class="lbl">Tema della card</div><div class="tog">' +
           ['scuro', 'chiaro'].map(t => '<button class="' + (this._tema === t ? 'on' : '') + '" data-a="tema" data-v="' + t + '">' + (t === 'scuro' ? 'Scuro' : 'Chiaro') + '</button>').join('') +
         '</div>' +
+        '<div class="btns"><button class="btn sett-prof" data-a="set-prof">Profili Amazon e PayPal</button></div>' +
         (s.err ? '<div class="err">' + esc(s.err) + '</div>' : '') +
         '<div class="btns"><button class="btn no" data-a="set-close">Annulla</button><button class="btn ok" data-a="set-save">' + (this._sc === 'set' ? 'Confermi salvataggio?' : 'Salva') + '</button></div>' +
       '</div></div>';
