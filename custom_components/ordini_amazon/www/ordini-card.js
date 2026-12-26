@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.80';
+  const VERSIONE = '1.0.81';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -886,7 +886,9 @@ ha-card.chiaro .clk span{color:#92400e}
   .toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important}
   .toprow .srow .fdd{order:3!important;flex:0 0 440px!important;width:440px!important;max-width:440px!important;height:auto!important;margin:0!important;position:relative}
 }
-/* v1.0.79 */
+/* v1.0.81 */
+.pills .pnewbtn{background:rgba(148,190,230,.15)!important;color:inherit;border:1px dashed rgba(148,190,230,.6);opacity:1}
+.pnew{align-items:center}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .pills .pill{cursor:pointer;opacity:.6;border:0;padding:8px 14px;border-radius:999px;color:#1b1206;font-weight:800;font-size:13px}
 .pills .pill.on{opacity:1;box-shadow:0 0 0 2px #fff inset}
@@ -1028,10 +1030,13 @@ ha-card.chiaro .clk span{color:#92400e}
       if (!t) return;
       const a = t.dataset.a, v = t.dataset.v || '';
       if (a === 'prof-open') { this._prof = true; this._loadProf(); this._render(); return; }
-      if (a === 'prof-close') { this._prof = null; this._profSel = null; this._render(); return; }
-      if (a === 'prof-sel') { this._profSel = +v; this._render(); return; }
+      if (a === 'prof-close') { this._prof = null; this._profSel = null; this._profNew = false; this._render(); return; }
+      if (a === 'prof-sel') { this._profSel = +v; this._profNew = false; this._render(); return; }
+      if (a === 'prof-new') { this._profNew = true; this._render(); return; }
+      if (a === 'prof-new-cancel') { this._profNew = false; this._render(); return; }
       if (a === 'prof-cancel') { this._profSel = null; this._render(); return; }
       if (a === 'prof-add') {
+        this._profNew = false;
         this._saveProfInputs();
         const n = ((this._r.querySelector('[data-k="prof-new"]') || {}).value || '').trim();
         const list = this._profList();
@@ -1234,10 +1239,13 @@ ha-card.chiaro .clk span{color:#92400e}
           '<div class="btns"><button class="btn g" data-a="prof-cancel">Annulla</button><button class="btn p" data-a="prof-save">Salva</button></div>' +
           '</div>';
       }
+      const nuovo = '<button class="pill pnewbtn" data-a="prof-new">+ Nuovo</button>';
+      const campoNuovo = this._profNew
+        ? '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">Crea</button><button class="btn g" data-a="prof-new-cancel">Annulla</button></div>'
+        : '';
       return '<div class="ov"><div class="dlg prof-dlg">' +
         '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
-        '<div class="pills">' + pills + '</div>' + detail +
-        '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">+ Aggiungi</button></div>' +
+        '<div class="pills">' + pills + nuovo + '</div>' + campoNuovo + detail +
         '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button></div>' +
         '</div></div>';
     }
