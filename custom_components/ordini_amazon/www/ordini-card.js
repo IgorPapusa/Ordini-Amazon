@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.83';
+  const VERSIONE = '1.0.84';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -907,7 +907,7 @@ ha-card.chiaro .clk span{color:#92400e}
 }
 
 .rbot .nbg{font-size:26px;letter-spacing:4px;font-weight:900}
-
+@media(max-width:599px){.ov{padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}}.pills .pnewbtn{background:#cfe3f5!important;color:#0f1b2e!important;opacity:1!important;box-shadow:none!important;border:1px dashed #7fb2d9!important;font-weight:800}ha-card.chiaro .pills .pnewbtn{background:#e6f0fa!important;color:#0f1b2e!important;border-color:#7fb2d9!important}.toprow .srow{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;grid-template-columns:none!important;justify-content:flex-start!important;width:100%}.toprow .srow .sbox{order:1!important;flex:1 1 0!important;min-width:140px!important;width:auto!important;max-width:none!important;height:46px!important;margin:0!important}.toprow .srow .sbox .search{height:46px!important;min-height:46px!important;box-sizing:border-box}.toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important;position:relative;z-index:1}.toprow .srow .fdd{order:3!important;flex:0 0 auto!important;width:auto!important;max-width:46vw!important;min-width:0!important;height:auto!important;margin:0!important;position:relative}@media(max-width:720px){.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{flex:1 1 100%!important;order:1!important}.toprow .srow .pbtn{order:2!important}.toprow .srow .fdd{order:3!important;flex:1 1 100%!important;max-width:none!important}}
 `;
 
   class IgorOrdiniCard extends HTMLElement {
