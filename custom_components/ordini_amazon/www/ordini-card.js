@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.82';
+  const VERSIONE = '1.0.83';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -848,7 +848,7 @@ ha-card.chiaro .clk span{color:#92400e}
   .toprow .srow .pbtn{order:2}
   .toprow .srow .fdd{order:3}
 }
-.pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.pills .pill{width:100%;text-align:center}.pills .pnewbtn{border-style:dashed}.toprow .srow{flex-wrap:wrap!important}.toprow .srow .sbox{min-width:240px!important;flex:1 1 240px!important;width:auto!important}.toprow .srow .pbtn{flex:0 0 auto!important}.toprow .srow .fdd{flex:1 1 440px!important;min-width:0!important}.pbtn{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(148,190,230,.35);background:rgba(148,190,230,.08);color:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .prow{border:1px solid rgba(148,190,230,.2);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .pname{font-weight:800;font-size:15px}
 .plab{font-size:12px;opacity:.75}
@@ -1579,23 +1579,6 @@ ha-card.chiaro .clk span{color:#92400e}
         if (list[+i]) list[+i][k] = el.value.trim();
       });
       this._saveProf();
-    }
-
-    _profDialog() {
-      const list = this._profList();
-      const rows = list.map((p, i) =>
-        '<div class="prow"><div class="phead"><div class="pname"><span class="pill on" style="background:' + profColor(p.nome) + '">' + esc(p.nome) + '</span></div><button class="btn g pdel" data-a="prof-del" data-v="' + i + '">Elimina</button></div>' +
-        '<label class="plab">Link profilo Amazon</label>' +
-        '<div class="pline"><input class="inp" data-pf="' + i + '|amazon" value="' + esc(p.amazon || '') + '" placeholder="https://www.amazon.it/…"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.amazon || '') + '">Copia</button></div>' +
-        '<label class="plab">Email PayPal</label>' +
-        '<div class="pline"><input class="inp" data-pf="' + i + '|paypal" value="' + esc(p.paypal || '') + '" placeholder="email@esempio.it"><button class="btn g pcopy" data-a="copy" data-v="' + esc(p.paypal || '') + '">Copia</button></div>' +
-        '</div>').join('');
-      return '<div class="ov"><div class="dlg prof-dlg">' +
-        '<div class="top"><span>Profili Amazon e PayPal</span><button class="x" data-a="prof-close">✕</button></div>' +
-        rows +
-        '<div class="pnew"><input class="inp" data-k="prof-new" placeholder="Nome nuovo profilo"><button class="btn p" data-a="prof-add">+ Aggiungi</button></div>' +
-        '<div class="btns"><button class="btn g" data-a="prof-close">Chiudi</button><button class="btn p" data-a="prof-save">Salva</button></div>' +
-        '</div></div>';
     }
 
     _clkTime() {
