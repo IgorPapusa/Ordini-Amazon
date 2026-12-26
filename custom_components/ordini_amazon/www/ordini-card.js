@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.0.81';
+  const VERSIONE = '1.0.82';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -886,6 +886,11 @@ ha-card.chiaro .clk span{color:#92400e}
   .toprow .srow .pbtn{order:2!important;flex:0 0 auto!important;height:46px!important;margin:0!important}
   .toprow .srow .fdd{order:3!important;flex:0 0 440px!important;width:440px!important;max-width:440px!important;height:auto!important;margin:0!important;position:relative}
 }
+/* v1.0.82 — pulsanti profilo grandi in 2 colonne, come il selettore del passo profilo */
+.pills{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.pills .pill{padding:16px 10px;font-size:16px;border-radius:16px;text-align:center;opacity:.6;color:#1b1206;font-weight:800;border:0}
+.pills .pill.on{opacity:1;box-shadow:0 0 0 3px #fff inset}
+.pills .pnewbtn{grid-column:1/-1;padding:12px;font-size:14px}
 /* v1.0.81 */
 .pills .pnewbtn{background:rgba(148,190,230,.15)!important;color:inherit;border:1px dashed rgba(148,190,230,.6);opacity:1}
 .pnew{align-items:center}
