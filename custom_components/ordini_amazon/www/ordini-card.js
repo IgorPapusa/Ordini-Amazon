@@ -2,7 +2,7 @@
 // API: GET ordini_amazon/lista, POST ordini_amazon/salva, POST ordini_amazon/elimina,
 //      GET/POST ordini_amazon/impostazioni
 (() => {
-  const VERSIONE = '1.30';
+  const VERSIONE = '1.31';
   let TASSE_OK = null;
   const cpyBtn = s => '<button class="cpy" data-a="copy" data-v="' + esc(s) + '" title="Copia"><ha-icon icon="mdi:content-copy"></ha-icon></button>';
   const cellHtml = (k, v, nr) => {
@@ -970,7 +970,7 @@ ha-card.chiaro .clk span{color:#92400e}
     _onInput(e) {
       const t = e.target;
       if (!t) return;
-      if (t.classList && t.classList.contains('search')) { this._s.q = t.value; this._s.limit = 15; this._renderList(); return; }
+      if (t.classList && t.classList.contains('search')) { this._s.q = t.value; this._s.limit = 15; this._syncClr(t.value); this._renderList(); return; }
       if (!this._w) return;
       if (t.dataset && t.dataset.k === 'ordine') {
         const m = maskOrdine(t.value);
@@ -1971,6 +1971,13 @@ ha-card.chiaro .clk span{color:#92400e}
     _fitTA(only) {
       const list = only ? [only] : [...this._r.querySelectorAll('textarea:not(.nta)')];
       list.forEach(ta => { ta.style.height = 'auto'; ta.style.height = Math.max(92, ta.scrollHeight + 4) + 'px'; ta.style.overflow = 'hidden'; });
+    }
+
+    _syncClr(val) {
+      const box = this._r.querySelector('.sbox'); if (!box) return;
+      const b = box.querySelector('.sclr');
+      if (val && !b) box.insertAdjacentHTML('beforeend', '<button class="sclr" data-a="q-clear" title="Cancella">×</button>');
+      else if (!val && b) b.remove();
     }
 
     _bindNote() {
